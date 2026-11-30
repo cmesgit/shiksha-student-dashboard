@@ -26,12 +26,11 @@
 //    says; an empty week shows the designed empty state.
 // 5. LIVE REVALIDATION. An ASSIGNMENT/QUIZ/SESSION push while the
 //    page is open triggers a debounced silent refetch.
-// 6. Dead code removed: the mobile "schedule" tab case was
-//    unreachable (TopSliderTabs never offers it; the Calendar tab
-//    already stacks the schedule beneath the grid).
-//
-// Layout, class names and child components are unchanged — this is a
-// rewiring, not a redesign.
+// 6. (2026-11-30) Mobile swipe removed. TopSliderTabs showed one section
+//    at a time (Notifications/Sessions/Assignment/Quiz/Calendar) behind
+//    left/right arrows — not in any design screen, and not wanted. Mobile
+//    now stacks the same sections vertically instead, matching the
+//    design and the desktop layout (which was always stacked).
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
@@ -42,7 +41,6 @@ import AssignmentCard from "../components/AssignmentCard";
 import QuizCard from "../components/QuizCard";
 import NotificationCard from "../components/NotificationCard";
 import DropdownMenu from "../components/DropdownMenu";
-import TopSliderTabs from "../components/TopSliderTabs";
 import NavIcon from "../components/NavIcon";
 import SkillDevStudentSection from "../components/SkillDevStudentSection";
 import AcademyEmptyState from "../components/AcademyEmptyState";
@@ -172,7 +170,6 @@ export default function Dashboard() {
   const [assignmentFilter, setAssignmentFilter] = useState("due");
   const [notificationFilter, setNotificationFilter] = useState("All");
   const [scheduleFilter, setScheduleFilter] = useState("All");
-  const [activeMobileTab, setActiveMobileTab] = useState("sessions");
   // Desktop right-rail tab: which list the merged Assignments/Quizzes card shows.
   const [rightRailTab, setRightRailTab] = useState("assignments");
 
@@ -519,113 +516,109 @@ export default function Dashboard() {
     );
   };
 
-  const renderMobileSection = () => {
-    switch (activeMobileTab) {
-      case "sessions":
-        return (
-          <div className="mobileSectionContent">
-            {sessions.map((s, idx) => renderSessionCard(s, idx))}
-            {sessions.length === 0 && (
-              <div className="emptyState">No upcoming live sessions</div>
+  // Stacked mobile sections — no swipe/tab switching. Same content each tab
+  // used to show, one after another instead of behind a slider, matching the
+  // design's mobile layout (and the desktop layout just below, which has
+  // always been stacked).
+  const renderMobileSections = () => (
+    <>
+      <section className="dashboardCard">
+        <div className="cardHeader"><h3>Upcoming Classes</h3></div>
+        <div className="mobileSectionContent">
+          {sessions.map((s, idx) => renderSessionCard(s, idx))}
+          {sessions.length === 0 && (
+            <div className="emptyState">No upcoming live sessions</div>
+          )}
+        </div>
+      </section>
+
+      <section className="dashboardCard">
+        <div className="cardHeader"><h3>Assignments</h3></div>
+        <div className="mobileSectionContent">
+          {assignments.map((a, idx) => (
+            <AssignmentCard key={a.id || idx} {...a} />
+          ))}
+          {assignments.length === 0 && (
+            <div className="emptyState">No assignments</div>
+          )}
+        </div>
+      </section>
+
+      <section className="dashboardCard">
+        <div className="cardHeader"><h3>Quizzes</h3></div>
+        <div className="mobileSectionContent">
+          {quizzes.map((q) => (
+            <QuizCard
+              key={q.id}
+              title={q.title}
+              teacher={q.teacher}
+              deadline={q.subject_name || ""}
+              isCompleted={false}
+              inProgress={false}
+              onClick={() =>
+                navigate(q.subject_id ? `/subjects/quiz/${q.subject_id}` : "/subjects/quiz")
+              }
+            />
+          ))}
+          {quizzes.length === 0 && <div className="emptyState">No quizzes</div>}
+        </div>
+      </section>
+
+      <section className="dashboardCard">
+        <div className="mobileCalendarCard">{renderCalendarGrid()}</div>
+      </section>
+
+      <section className="dashboardCard">
+        <div className="mobileScheduleHeader">
+          <h3>
+            Schedule
+            {selectedDate && (
+              <span className="selectedDateText">
+                —{" "}
+                {new Date(
+                  selectedDate.year,
+                  selectedDate.month,
+                  selectedDate.day
+                ).toLocaleDateString("en-GB", DATE_FORMAT)}
+              </span>
             )}
-          </div>
-        );
+          </h3>
 
-      case "calendar":
-        return (
-          <div className="mobileCalendarScheduleStack">
-            <div className="mobileCalendarCard">{renderCalendarGrid()}</div>
+          <DropdownMenu
+            value={scheduleFilter}
+            onChange={setScheduleFilter}
+            options={SCHEDULE_OPTIONS}
+          />
+        </div>
 
-            <div className="mobileScheduleCard">
-              <div className="mobileScheduleHeader">
-                <h3>
-                  Schedule
-                  {selectedDate && (
-                    <span className="selectedDateText">
-                      —{" "}
-                      {new Date(
-                        selectedDate.year,
-                        selectedDate.month,
-                        selectedDate.day
-                      ).toLocaleDateString("en-GB", DATE_FORMAT)}
-                    </span>
-                  )}
-                </h3>
+        <div className="mobileSectionContent">
+          {filteredSchedule.map((item, idx) => renderScheduleItem(item, idx))}
+          {filteredSchedule.length === 0 && (
+            <div className="emptyState">No schedule</div>
+          )}
+        </div>
+      </section>
 
-                <DropdownMenu
-                  value={scheduleFilter}
-                  onChange={setScheduleFilter}
-                  options={SCHEDULE_OPTIONS}
-                />
-              </div>
-
-              <div className="mobileSectionContent">
-                {filteredSchedule.map((item, idx) => renderScheduleItem(item, idx))}
-                {filteredSchedule.length === 0 && (
-                  <div className="emptyState">No schedule</div>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-
-      case "assign":
-        return (
-          <div className="mobileSectionContent">
-            {assignments.map((a, idx) => (
-              <AssignmentCard key={a.id || idx} {...a} />
-            ))}
-            {assignments.length === 0 && (
-              <div className="emptyState">No assignments</div>
-            )}
-          </div>
-        );
-
-      case "quiz":
-        return (
-          <div className="mobileSectionContent">
-            {quizzes.map((q) => (
-              <QuizCard
-                key={q.id}
-                title={q.title}
-                teacher={q.teacher}
-                deadline={q.subject_name || ""}
-                isCompleted={false}
-                inProgress={false}
-                onClick={() =>
-                  navigate(q.subject_id ? `/subjects/quiz/${q.subject_id}` : "/subjects/quiz")
-                }
-              />
-            ))}
-            {quizzes.length === 0 && <div className="emptyState">No quizzes</div>}
-          </div>
-        );
-
-      case "notify":
-        return (
-          <>
-            <div className="mobileSectionTopAction">
-              <DropdownMenu
-                value={notificationFilter}
-                onChange={setNotificationFilter}
-                options={NOTIF_OPTIONS}
-              />
-            </div>
-            <div className="mobileSectionContent">
-              {filteredNotifications.map((n) => (
-                <NotificationCard key={n.id} notification={n} onRead={markOneRead} />
-              ))}
-              {filteredNotifications.length === 0 && (
-                <div className="emptyState">No notifications</div>
-              )}
-            </div>
-          </>
-        );
-
-      default:
-        return null;
-    }
-  };
+      <section className="dashboardCard">
+        <div className="cardHeader">
+          <h3>Notifications</h3>
+          <DropdownMenu
+            value={notificationFilter}
+            onChange={setNotificationFilter}
+            options={NOTIF_OPTIONS}
+          />
+        </div>
+        <div className="mobileSectionContent">
+          {filteredNotifications.map((n) => (
+            <NotificationCard key={n.id} notification={n} onRead={markOneRead} />
+          ))}
+          {filteredNotifications.length === 0 && (
+            <div className="emptyState">No notifications</div>
+          )}
+        </div>
+      </section>
+    </>
+  );
 
   // ── Skill Dev track — render the skill home instead ───────────────
   // Rendered bare on purpose. A wrapper here used to pin the section to
@@ -882,10 +875,7 @@ export default function Dashboard() {
       </div>
 
       <div className="mobileOnly">
-        <div className="topSliderTabs">
-          <TopSliderTabs active={activeMobileTab} setActive={setActiveMobileTab} />
-        </div>
-        <div className="mobileSectionBody">{renderMobileSection()}</div>
+        <div className="mobileSectionBody">{renderMobileSections()}</div>
       </div>
     </div>
   );
