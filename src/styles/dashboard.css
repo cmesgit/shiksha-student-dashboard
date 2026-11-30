@@ -493,18 +493,11 @@
   color: #0f6f7c;
 }
 
-.calendarSelect {
-  min-width: 74px;
-  height: 30px;
-  border: 1px solid #d7dde3;
-  border-radius: 8px;
-  padding: 0 10px;
-  font-size: 12px;
+.calendarHeader__title {
+  font-size: 14px;
   font-weight: 700;
   color: #1f2937;
-  background: #ffffff;
-  cursor: pointer;
-  outline: none;
+  white-space: nowrap;
 }
 
 /* Grid */
@@ -605,14 +598,14 @@
   flex-shrink: 0;
 }
 
-/* Legend visible */
+/* Legend visible — flat, no card background, matching the design. Wraps
+   instead of overflowing: three nowrap items at 6px gap clipped the last
+   one ("Private session") on a 390px phone before this. */
 .calLegend {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  background: #f2f4f5;
-  border-radius: 12px;
-  border-top: none;
+  gap: 6px 14px;
   flex-shrink: 0;
 }
 
@@ -661,10 +654,8 @@
     font-size: 12px;
   }
 
-  .calendarSelect {
-    min-width: 66px;
-    height: 28px;
-    font-size: 11px;
+  .calendarHeader__title {
+    font-size: 12px;
   }
 
   .calDayName {

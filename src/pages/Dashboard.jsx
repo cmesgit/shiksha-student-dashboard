@@ -184,7 +184,6 @@ export default function Dashboard() {
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
   ];
-  const years = Array.from({ length: 81 }, (_, i) => 1970 + i);
 
   const daysInMonth = new Date(currYear, currMonth + 1, 0).getDate();
   const firstDayIdx = new Date(currYear, currMonth, 1).getDay();
@@ -407,25 +406,7 @@ export default function Dashboard() {
           </button>
 
           <div className="calendarHeader__mid">
-            <select
-              className="calendarSelect"
-              value={currMonth}
-              onChange={(e) => setCurrMonth(parseInt(e.target.value, 10))}
-            >
-              {months.map((m, i) => (
-                <option key={m} value={i}>{m.substring(0, 3)}</option>
-              ))}
-            </select>
-
-            <select
-              className="calendarSelect"
-              value={currYear}
-              onChange={(e) => setCurrYear(parseInt(e.target.value, 10))}
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
+            <span className="calendarHeader__title">{months[currMonth]} {currYear}</span>
           </div>
 
           <button type="button" className="calNavBtn" onClick={goToNextMonth}>

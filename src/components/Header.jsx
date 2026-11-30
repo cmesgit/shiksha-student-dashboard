@@ -13,7 +13,10 @@
  * The design's Student/Teacher pill switcher is deliberately NOT reproduced:
  * it exists so one prototype file can demo both roles. Here the roles are two
  * separate apps behind separate logins, so that slot holds the real controls —
- * LearnerTrackSwitcher (Academy ⟷ Skill Dev) and ProfileSwitcher.
+ * MessagesPopover, NotificationBell and ProfileSwitcher. The Academy/Skill Dev
+ * LearnerTrackSwitcher was removed from here 2026-11-30 to match the design's
+ * header exactly — it has no other entry point in the nav today, so a signed-in
+ * Academy learner currently cannot reach Skill Dev (or back) from the UI.
  */
 import { useLocation, useNavigate } from "react-router-dom";
 import { useCourse } from "../contexts/CourseContext";
@@ -21,7 +24,6 @@ import { useAuth } from "../contexts/AuthContext";
 import { HiOutlineMenu, HiOutlineX } from "react-icons/hi";
 import { RiDashboardLine, RiBookOpenLine } from "react-icons/ri";
 import ProfileSwitcher from "../shared/ProfileSwitcher";
-import LearnerTrackSwitcher from "./LearnerTrackSwitcher";
 import "../styles/header.css";
 import "../shared/ProfileSwitcher.css";
 import MessagesPopover from "../shared/MessagesPopover";
@@ -59,8 +61,6 @@ export default function Header({ toggleMenu, menuOpen }) {
       </div>
 
       <div className="header__right">
-        {/* Academy ⟷ Skill Dev switch (learner) */}
-        <LearnerTrackSwitcher />
         <MessagesPopover viewAllHref={isSkill ? "/skill-messages" : "/chat"} />
         <NotificationBell />
         <ProfileSwitcher
