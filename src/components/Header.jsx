@@ -15,14 +15,18 @@
  * separate apps behind separate logins, so that slot holds the real controls —
  * MessagesPopover, NotificationBell and ProfileSwitcher. The Academy/Skill Dev
  * LearnerTrackSwitcher was removed from here 2026-11-30 to match the design's
- * header exactly — it has no other entry point in the nav today, so a signed-in
- * Academy learner currently cannot reach Skill Dev (or back) from the UI.
+ * header exactly (it has no other entry point in any corresponding design
+ * screen); its "switch learning track" action now lives as a Quick action in
+ * ProfileSwitcher's menu instead (below), via the app-specific `quickActions`
+ * prop — not edited in the shared, generated ProfileSwitcher.jsx itself,
+ * since Academy/Skill-Dev "learning tracks" are a student_dashboard-only
+ * concept the other two apps sharing that file don't have.
  */
 import { useLocation, useNavigate } from "react-router-dom";
 import { useCourse } from "../contexts/CourseContext";
 import { useAuth } from "../contexts/AuthContext";
 import { HiOutlineMenu, HiOutlineX } from "react-icons/hi";
-import { RiDashboardLine, RiBookOpenLine } from "react-icons/ri";
+import { RiDashboardLine, RiBookOpenLine, RiGraduationCapFill, RiSparkling2Fill } from "react-icons/ri";
 import ProfileSwitcher from "../shared/ProfileSwitcher";
 import "../styles/header.css";
 import "../shared/ProfileSwitcher.css";
@@ -38,7 +42,7 @@ import { HOME_URL, TEACHER_DASHBOARD_URL as TEACHER_URL } from "../config/urls";
 const DATE_FMT = { weekday: "long", day: "numeric", month: "long", year: "numeric" };
 
 export default function Header({ toggleMenu, menuOpen }) {
-  const { activeTrack } = useCourse();
+  const { activeTrack, setTrack } = useCourse();
   const { activeProfile, user } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -73,6 +77,11 @@ export default function Header({ toggleMenu, menuOpen }) {
             isSkill
               ? { label: "My sessions", icon: <RiBookOpenLine />, onClick: () => navigate("/skill-dev/sessions") }
               : { label: "My courses", icon: <RiBookOpenLine />, onClick: () => navigate("/my-courses") },
+            /* Replaces the removed header LearnerTrackSwitcher — same
+               setTrack + navigate("/") the pill used to call. */
+            isSkill
+              ? { label: "Switch to Academy", icon: <RiGraduationCapFill />, onClick: () => { setTrack("academy"); navigate("/"); } }
+              : { label: "Switch to Skill Dev", icon: <RiSparkling2Fill />, onClick: () => { setTrack("skill"); navigate("/"); } },
           ]}
         />
       </div>
