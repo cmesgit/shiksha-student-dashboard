@@ -3,9 +3,10 @@
 // "My Counselling" — the post-booking half of the counselling
 // experience (booking + discovery live on the landing site funnel).
 //
-//   • Upcoming — confirmed sessions: counsellor, date/time, meeting
-//     link (Join button lights up once the counsellor adds it),
-//     pre-session assessment status chip, cancel (ConfirmDialog).
+//   • Upcoming — requests and confirmed sessions: counsellor, date/time,
+//     Join (the in-app room, open 10 min before → 30 min after; the
+//     counsellor's meeting_link is offered alongside as a fallback),
+//     assessment chip, reschedule, cancel / withdraw a request.
 //   • Past — completed / cancelled / no-show history.
 //   • Reports — published session reports (summary, recommendations,
 //     next steps). Drafts never appear here — the backend only
@@ -25,6 +26,9 @@ import RescheduleDialog from "./RescheduleDialog";
 import { HOME_URL } from "../../config/urls";
 import CounsellingNotifications from "./CounsellingNotifications";
 import CounsellingHome from "./CounsellingHome";
+import JoinControl from "./JoinControl";
+import { joinPhase } from "./joinPhase";
+import CaseMessages from "./CaseMessages";
 import "../../styles/counselling.css";
 
 const fmtWhen = (iso) =>
@@ -73,7 +77,10 @@ export default function MyCounselling({ initialTab = "home" }) {
       .then((d) => {
         const all = d.results || [];
         const now = new Date();
-        setUpcoming(all.filter((a) => ["pending", "confirmed"].includes(a.status) && new Date(a.scheduled_at) >= now)
+        // A session stays in Upcoming until its room closes (join_closes_at),
+        // not until it starts — otherwise Join vanished the minute it began.
+        setUpcoming(all.filter((a) => ["pending", "confirmed"].includes(a.status)
+            && new Date(a.join_closes_at || a.scheduled_at) >= now)
           .sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at)));
         setPast(all.filter((a) => ["completed", "cancelled", "no_show", "rejected"].includes(a.status)));
       })
@@ -105,7 +112,10 @@ export default function MyCounselling({ initialTab = "home" }) {
       await cancelAppointment(cancelling.id, reason);
       setCancelling(null);
       load();
-    } catch { setError("Couldn't cancel — please try again."); }
+    } catch (e) {
+      setCancelling(null);
+      setError(e?.response?.data?.detail || "Couldn't cancel — please try again.");
+    }
   };
 
   // Patch one appointment in both lists rather than reloading. A full
@@ -262,7 +272,7 @@ function SessionList({ list, focusId, past = false, onCancel, onOpenAssessment,
         const [statusLabel, statusCls] = STATUS_META[a.status] || [a.status, "mc-chip--grey"];
         const [assessLabel, assessCls] = assessmentMeta(a);
         const open = openId === a.id;
-        const soon = !past && a.meeting_link;
+        const live = !past && joinPhase(a) === "open";
         return (
           <div key={a.id} className={`mc-card${open ? " mc-card--open" : ""}`} id={`appt-${a.id}`}>
             <button className="mc-card-head" onClick={() => setOpenId(open ? null : a.id)}>
@@ -274,6 +284,7 @@ function SessionList({ list, focusId, past = false, onCancel, onOpenAssessment,
                   {a.learner?.display_name ? ` · for ${a.learner.display_name}` : ""}
                 </div>
               </div>
+              {live && <span className="mc-chip mc-chip--green">Happening now</span>}
               <span className={`mc-chip ${statusCls}`}>{statusLabel}</span>
               <span className="mc-caret">{open ? "▾" : "▸"}</span>
             </button>
@@ -301,15 +312,9 @@ function SessionList({ list, focusId, past = false, onCancel, onOpenAssessment,
                 <div className="mc-actions">
                   {!past && ["confirmed", "pending"].includes(a.status) && (
                     <>
-                      {a.status === "pending" ? <span className="mc-chip mc-chip--amber">Awaiting counsellor approval</span> : soon ? (
-                        <a className="mc-btn" href={a.meeting_link} target="_blank" rel="noreferrer">
-                          Join session
-                        </a>
-                      ) : (
-                        <span className="mc-btn mc-btn--disabled" title="Your counsellor adds this before the session">
-                          Meeting link coming soon
-                        </span>
-                      )}
+                      {a.status === "pending"
+                        ? <span className="mc-chip mc-chip--amber">Awaiting counsellor approval</span>
+                        : <JoinControl appointment={a} />}
                       {a.status === "confirmed" && a.has_assessment && !a.assessment_submitted && (
                         <button className="mc-btn mc-btn--outline" onClick={() => onOpenAssessment(a)}>
                           Complete assessment
@@ -319,7 +324,7 @@ function SessionList({ list, focusId, past = false, onCancel, onOpenAssessment,
                         Reschedule
                       </button>
                       <button className="mc-btn mc-btn--danger" onClick={() => onCancel(a)}>
-                        Cancel
+                        {a.status === "pending" ? "Withdraw request" : "Cancel"}
                       </button>
                     </>
                   )}
@@ -335,6 +340,15 @@ function SessionList({ list, focusId, past = false, onCancel, onOpenAssessment,
                     cancelled or no-show card would be a dead control. */}
                 {past && a.status === "completed" && onReviewSaved && (
                   <ReviewWidget appointment={a} onSaved={onReviewSaved} />
+                )}
+
+                {/* Shown only when the server says messaging is on (D2);
+                    the thread itself enforces when it may be written to. */}
+                {a.messaging_enabled && ["pending", "confirmed", "completed"].includes(a.status) && (
+                  <div className="mc-report-sec">
+                    <div className="mc-report-label">Messages with {a.counselor?.display_name}</div>
+                    <CaseMessages appointmentId={a.id} />
+                  </div>
                 )}
               </div>
             )}
@@ -378,6 +392,11 @@ function ReportsList({ list }) {
             {r.summary && <ReportSection title="Summary" text={r.summary} />}
             {r.recommendations && <ReportSection title="Recommendations" text={r.recommendations} />}
             {r.next_steps && <ReportSection title="Next steps" text={r.next_steps} />}
+            {r.counselor_id && (
+              <a className="mc-btn" href={`${HOME_URL}/counselling/counsellors/${r.counselor_id}`}>
+                Book a follow-up with {r.counselor_name}
+              </a>
+            )}
             {r.attachment_url && (
               <a className="mc-btn mc-btn--outline" href={r.attachment_url} target="_blank" rel="noreferrer">
                 Download attachment
@@ -398,6 +417,7 @@ const ReportSection = ({ title, text }) => (
 );
 
 function CancelDialog({ appointment, onClose, onConfirm }) {
+  const request = appointment.status === "pending";
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async () => {
@@ -407,15 +427,15 @@ function CancelDialog({ appointment, onClose, onConfirm }) {
   };
   return <div className="rs-mask" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="rs-dialog" role="dialog" aria-modal="true" aria-labelledby="mc-cancel-title">
-      <div className="rs-head"><div><h2 className="rs-title" id="mc-cancel-title">Cancel this session?</h2>
+      <div className="rs-head"><div><h2 className="rs-title" id="mc-cancel-title">{request ? "Withdraw this request?" : "Cancel this session?"}</h2>
         <p className="rs-sub">{appointment.counselor?.display_name} will be notified and the slot will open for others.</p></div>
         <button className="rs-x" onClick={onClose} aria-label="Close">×</button></div>
-      <div className="rs-body"><label className="mc-label" htmlFor="mc-cancel-reason">Reason for cancelling</label>
+      <div className="rs-body"><label className="mc-label" htmlFor="mc-cancel-reason">{request ? "Reason for withdrawing" : "Reason for cancelling"}</label>
         <textarea id="mc-cancel-reason" className="mc-textarea" value={reason} onChange={(e) => setReason(e.target.value)}
           placeholder="Briefly explain why you need to cancel" maxLength={300} /></div>
-      <div className="rs-foot"><button className="mc-btn mc-btn--outline" onClick={onClose}>Keep session</button>
+      <div className="rs-foot"><button className="mc-btn mc-btn--outline" onClick={onClose}>{request ? "Keep request" : "Keep session"}</button>
         <button className="mc-btn mc-btn--danger" disabled={!reason.trim() || busy} onClick={submit}>
-          {busy ? "Cancelling…" : "Cancel session"}</button></div>
+          {busy ? "Working…" : request ? "Withdraw request" : "Cancel session"}</button></div>
     </div>
   </div>;
 }

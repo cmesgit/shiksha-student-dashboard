@@ -66,6 +66,7 @@ const BrowseCourses = lazy(() => import("./pages/BrowseCourses"));
 const BlogFeed = lazy(() => import("./pages/BlogFeed"));
 const MyCounselling = lazy(() => import("./pages/counselling/MyCounselling"));
 const CounsellingAssessment = lazy(() => import("./pages/counselling/CounsellingAssessment"));
+const CounsellingRoomPage = lazy(() => import("./pages/counselling/CounsellingRoomPage"));
 
 import {
   
@@ -263,6 +264,7 @@ export default function App() {
             <Route path="/group-session/live/:id" element={<RequireProfile><GroupSessionLive /></RequireProfile>} />
             {/* Skill-dev 1-on-1 LiveKit room (separate from Academy private sessions) */}
             <Route path="/skill-session/live/:id" element={<RequireProfile><SkillSessionLive /></RequireProfile>} />
+            <Route path="/counseling/room/:id" element={<RequireProfile><CounsellingRoomPage /></RequireProfile>} />
 
             {/* Catch-all, genuinely last. Without it React Router matches
                 nothing and renders a COMPLETELY BLANK page — no layout, no
