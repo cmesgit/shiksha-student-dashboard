@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { HOME_URL } from "../../config/urls";
+import JoinControl from "./JoinControl";
 
 const fmtWhen = (value) => new Date(value).toLocaleString("en-IN", {
   weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true,
@@ -44,8 +45,7 @@ export default function CounsellingHome({ profile, user, intake, upcoming, past,
             <div><strong>{next.counselor?.display_name}</strong><p>{fmtWhen(next.scheduled_at)}</p></div></div>
           {next.student_note && <p className="mc-note">{next.student_note}</p>}
           <div className="mc-actions">
-            {next.meeting_link ? <a className="mc-btn" href={next.meeting_link} target="_blank" rel="noreferrer">Join session</a> :
-              <span className="mc-btn mc-btn--disabled">Meeting link coming soon</span>}
+            <JoinControl appointment={next} />
             <Link className="mc-btn mc-btn--outline" to="/counseling/appointments">View all sessions</Link>
           </div>
           <p className="mc-home-hint">Assessment results are shared with your counsellor before the session.</p>
