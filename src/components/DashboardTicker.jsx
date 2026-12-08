@@ -11,9 +11,10 @@ import "../styles/dashboardTicker.css";
  * ⚠ NOT RENDERED ON MOBILE, and that needs no code: this mounts inside
  * `.dashboardRight`, which lives under the `.desktopOnly` wrapper
  * (`Dashboard.jsx:725`) that `dashboard.css:873` removes entirely below
- * 768px. The mobile tab set is fixed at `TopSliderTabs.jsx:5` with no ticker
- * slot, and the decision (2026-09-10) was not to add one — a learner on a
- * phone still gets the queue through the navbar strip on the public site.
+ * 768px. Mobile's stacked sections (`Dashboard.jsx`'s renderMobileSections())
+ * have no ticker slot, and the decision (2026-09-10) was not to add one — a
+ * learner on a phone still gets the queue through the navbar strip on the
+ * public site.
  * Between 769 and 1200px the rail becomes two side-by-side cards and this
  * lands beside the calendar at roughly half width, which it is built for.
  */
