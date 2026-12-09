@@ -35,7 +35,10 @@ function makeSeed(str) {
   for (let i = 0; i < str.length; i++) hash = (Math.imul(31, hash) + str.charCodeAt(i)) | 0;
   return Math.abs(hash);
 }
-function getShuffledQuestions(questions, quizId, attemptKey) {
+function getShuffledQuestions(questions, quizId, attemptKey, shuffle = true) {
+  // The paper's own order when the teacher turned shuffling off — this
+  // screen used to shuffle every mock regardless of `shuffle_questions`.
+  if (!shuffle) return questions;
   const storageKey = `quiz_${quizId}_${attemptKey}_order`;
   let orderMap = null;
   try {
@@ -126,6 +129,12 @@ export default function QuizMock() {
   const durationRef = useRef(null);
   const startTimeRef = useRef(null);
   const attemptKeyRef = useRef("1");
+  // server clock − device clock, from /start/'s server_now. The deadline is
+  // the server's; a phone running 30s slow used to auto-submit after the
+  // grace window and lose the whole paper to a 400.
+  const clockOffsetRef = useRef(0);
+  const submitInFlightRef = useRef(false);
+  const now = () => Date.now() + clockOffsetRef.current;
   const pendingNavRef = useRef(null);
 
   useEffect(() => {
@@ -133,11 +142,14 @@ export default function QuizMock() {
       try {
         const formatted = entries.map(([q, c]) => ({ question: q, selected_choice: c }));
         await api.post(`/student/quizzes/${quizId}/submit/`, { answers: formatted });
+        clearDraft(quizId, attemptKeyRef.current);
         navigate(`/subjects/quiz/${subjectId}/result/${quizId}`, {
-        state: withQuizOrigin(pathname, navState),
-      });
+          state: withQuizOrigin(pathname, navState),
+        });
       } catch (err) {
-        setError("Time is up — your quiz was submitted. " + (err.response?.data?.detail || ""));
+        // NOT "your quiz was submitted" — it wasn't.
+        setError("Time ran out before this attempt could be submitted. "
+          + (err.response?.data?.detail || ""));
         setLoading(false);
       }
     }
@@ -169,6 +181,9 @@ export default function QuizMock() {
           }
           if (startRes.data?.attempt_id) attemptNumber = String(startRes.data.attempt_id).slice(-8);
           if (startRes.data?.started_at) serverStartedAt = new Date(startRes.data.started_at).getTime();
+          if (startRes.data?.server_now) {
+            clockOffsetRef.current = new Date(startRes.data.server_now).getTime() - Date.now();
+          }
         } catch (err) {
           const msg = err.response?.data?.detail;
           if (msg) { setError(msg); setLoading(false); return; }
@@ -177,7 +192,8 @@ export default function QuizMock() {
 
         const res = await api.get(`/quizzes/${quizId}/`);
         setQuizData(res.data);
-        const shuffled = getShuffledQuestions(res.data.questions, quizId, attemptNumber);
+        const shuffled = getShuffledQuestions(
+          res.data.questions, quizId, attemptNumber, res.data.shuffle_questions !== false);
         setQuestions(shuffled);
 
         // Restore this attempt's draft before the first render of the palette,
@@ -200,10 +216,18 @@ export default function QuizMock() {
           setVisited({ [shuffled[0]?.id]: true });
         }
 
-        startTimeRef.current = serverStartedAt || Date.now();
-        durationRef.current = (res.data.time_limit_minutes || 45) * 60;
+        startTimeRef.current = serverStartedAt || now();
+        // No time limit means no deadline — the server enforces none, and
+        // this used to auto-submit an untimed paper at 45 minutes.
+        if (!res.data.time_limit_minutes) {
+          durationRef.current = null;
+          setTimeLeft(null);
+          setQuizReady(true);
+          return;
+        }
+        durationRef.current = res.data.time_limit_minutes * 60;
 
-        const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
+        const elapsed = Math.floor((now() - startTimeRef.current) / 1000);
         const remaining = durationRef.current - elapsed;
         if (remaining <= 0) {
           setTimeLeft(0);
@@ -268,35 +292,44 @@ export default function QuizMock() {
     return () => { window.history.pushState = originalPushState; };
   }, [quizReady]);
 
+  // Retries within the server's grace window, then SAYS it failed. It used
+  // to retry once and log to the console, leaving the screen at 00:00.
   const handleAutoSubmit = useCallback(async () => {
-    if (!mountedRef.current) return;
-    try {
-      const formatted = Object.entries(answersRef.current).map(([q, c]) => ({ question: q, selected_choice: c }));
-      await api.post(`/student/quizzes/${quizId}/submit/`, { answers: formatted });
-      clearDraft(quizId, attemptKeyRef.current);
-      navigate(`/subjects/quiz/${subjectId}/result/${quizId}`, {
-        state: withQuizOrigin(pathname, navState),
-      });
-    } catch (err) {
-      setTimeout(async () => {
-        if (!mountedRef.current) return;
-        try {
-          const formatted = Object.entries(answersRef.current).map(([q, c]) => ({ question: q, selected_choice: c }));
-          await api.post(`/student/quizzes/${quizId}/submit/`, { answers: formatted });
-          navigate(`/subjects/quiz/${subjectId}/result/${quizId}`, {
-        state: withQuizOrigin(pathname, navState),
-      });
-        } catch (retryErr) {
-          console.error("Auto submit retry failed", retryErr);
-        }
-      }, 2000);
+    const delays = [0, 2000, 4000, 6000];
+    let lastErr = null;
+    for (const delay of delays) {
+      if (!mountedRef.current) return;
+      if (delay) await new Promise((r) => setTimeout(r, delay));
+      if (submitInFlightRef.current) return; // a manual submit is landing
+      submitInFlightRef.current = true;
+      try {
+        const formatted = Object.entries(answersRef.current).map(([q, c]) => ({ question: q, selected_choice: c }));
+        await api.post(`/student/quizzes/${quizId}/submit/`, { answers: formatted });
+        clearDraft(quizId, attemptKeyRef.current);
+        navigate(`/subjects/quiz/${subjectId}/result/${quizId}`, {
+          state: withQuizOrigin(pathname, navState),
+        });
+        return;
+      } catch (err) {
+        lastErr = err;
+        // A 4xx other than a timeout/rate limit will not improve on retry.
+        const code = err.response?.status;
+        if (code && code < 500 && code !== 408 && code !== 429) break;
+      } finally {
+        submitInFlightRef.current = false;
+      }
     }
+    if (!mountedRef.current) return;
+    setError(lastErr?.response?.data?.detail
+      || (Array.isArray(lastErr?.response?.data) ? lastErr.response.data.join(" ") : null)
+      || "Time is up, but the attempt could not be submitted. Check your connection — your answers are saved on this device.");
   }, [quizId, subjectId, navigate]);
 
   useEffect(() => {
     if (!quizReady) return;
+    if (durationRef.current == null) return;
     const interval = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
+      const elapsed = Math.floor((now() - startTimeRef.current) / 1000);
       const remaining = durationRef.current - elapsed;
       if (remaining <= 0) {
         clearInterval(interval);
@@ -357,10 +390,18 @@ export default function QuizMock() {
   }
 
   async function handleSubmit() {
+    // One submit at a time: the timer's auto-submit and this button used to
+    // race, and the loser failed silently with "No active attempt".
+    if (submitInFlightRef.current) return;
+    submitInFlightRef.current = true;
     try {
       setSubmitting(true);
       setError(null);
-      const formatted = Object.entries(answers).map(([q, c]) => ({ question: q, selected_choice: c }));
+      // marked_for_review was never sent, so the result screen's "Marked N"
+      // was always 0.
+      const formatted = Object.entries(answers).map(([q, c]) => ({
+        question: q, selected_choice: c, marked_for_review: Boolean(marked[q]),
+      }));
       await api.post(`/student/quizzes/${quizId}/submit/`, { answers: formatted });
       submittedRef.current = true;
       // Only once the server has the answers. Clearing any earlier would
@@ -378,6 +419,7 @@ export default function QuizMock() {
       setError(msg);
     } finally {
       setSubmitting(false);
+      submitInFlightRef.current = false;
       setShowSubmitModal(false);
     }
   }
@@ -409,7 +451,7 @@ export default function QuizMock() {
             ? `Under five minutes remaining: ${fmtTime(timeLeft ?? 0)}`
             : `Time remaining ${fmtTime(timeLeft ?? 0)}`}
         >
-          <FiClock size={14} aria-hidden="true" /> {fmtTime(timeLeft ?? 0)}
+          <FiClock size={14} aria-hidden="true" /> {timeLeft === null ? "No time limit" : fmtTime(timeLeft)}
         </div>
         <button className="qm-submit-btn" onClick={() => setShowSubmitModal(true)}>Submit</button>
       </div>

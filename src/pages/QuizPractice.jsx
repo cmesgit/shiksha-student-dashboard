@@ -43,8 +43,13 @@ export default function QuizPractice() {
       try {
         setLoading(true);
         setError(null);
+        let recorded = [];
         try {
           const startRes = await api.post(`/quizzes/${quizId}/start/`);
+          // Answers the server already holds for this pending attempt. A
+          // refresh used to restart at Q1, where /check/ 403s "already
+          // answered" — the learner was stuck on that quiz for good.
+          recorded = Array.isArray(startRes.data?.answered) ? startRes.data.answered : [];
           // Same Back-button guard as QuizMock: don't reopen a finished set
           // as a new attempt.
           if (startRes.data?.already_submitted) {
@@ -60,6 +65,22 @@ export default function QuizPractice() {
         }
         const res = await api.get(`/quizzes/${quizId}/`);
         setQuiz(res.data);
+        if (recorded.length && res.data.questions?.length) {
+          const byQ = new Map(recorded.map((r) => [String(r.question), r]));
+          answersRef.current = recorded.map((r) => ({
+            question: r.question, selected_choice: r.selected_choice, time_spent: 0,
+          }));
+          setCorrectCount(recorded.filter((r) => r.is_correct).length);
+          const qs = res.data.questions;
+          const next = qs.findIndex((qq) => !byQ.has(String(qq.id)));
+          const at = next === -1 ? qs.length - 1 : next;
+          setIndex(at);
+          const done = byQ.get(String(qs[at].id));
+          if (done) {
+            setSelected(done.selected_choice);
+            setFeedback(done);
+          }
+        }
         questionStartRef.current = Date.now();
       } catch (err) {
         setError(err.response?.data?.detail || "Unable to load this practice set.");
@@ -78,8 +99,22 @@ export default function QuizPractice() {
   const q = questions[index];
   const total = questions.length;
   const progressPct = Math.round((index / total) * 100);
+  // A practice quiz may hold answers back until submit (or forever). /check/
+  // refuses those with a 403, and this screen only advanced on /check/
+  // feedback — so such a quiz could not be taken at all. Without instant
+  // feedback, answers are collected locally and graded on Finish.
+  const instant = quiz.reveal_answers === "after_each" || !quiz.reveal_answers;
 
   const handleSelect = async (choiceId) => {
+    if (!instant) {
+      const timeSpent = Math.round((Date.now() - questionStartRef.current) / 1000);
+      setSelected(choiceId);
+      answersRef.current = [
+        ...answersRef.current.filter((a) => String(a.question) !== String(q.id)),
+        { question: q.id, selected_choice: choiceId, time_spent: timeSpent },
+      ];
+      return;
+    }
     if (feedback || checking) return; // already answered this one
     setSelected(choiceId);
     setChecking(true);
@@ -116,7 +151,9 @@ export default function QuizPractice() {
       return;
     }
     setIndex((i) => i + 1);
-    setSelected(null);
+    const nextQ = questions[index + 1];
+    const kept = !instant && answersRef.current.find((a) => String(a.question) === String(nextQ?.id));
+    setSelected(kept ? kept.selected_choice : null);
     setFeedback(null);
     questionStartRef.current = Date.now();
   };
@@ -164,7 +201,7 @@ export default function QuizPractice() {
         <div className="qp-progress-wrap">
           <div className="qp-progress-labels">
             <span>Question {index + 1} of {total}</span>
-            <span>Practice · untimed</span>
+            <span>{instant ? "Practice · untimed" : "Practice · answers shown after you finish"}</span>
           </div>
           <div className="qp-progress-track">
             <div className="qp-progress-fill" style={{ width: `${progressPct}%` }} />
@@ -230,7 +267,7 @@ export default function QuizPractice() {
 
       <div className="qp-footer">
         <button className="qp-end-btn" onClick={() => setShowEndModal(true)}>End session</button>
-        {feedback && (
+        {(feedback || (!instant && selected)) && (
           <button className="qp-next-btn" onClick={goNext} disabled={finishing}>
             {finishing
               ? "Finishing…"
