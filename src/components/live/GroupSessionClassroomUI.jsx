@@ -197,6 +197,11 @@ export default function GroupSessionClassroomUI({
   session,
   chatConfig,
   onLeave,
+  // Host only: Leave opens GroupSessionLive's Leave / End dialog.
+  onLeaveRequest = null,
+  // The server's `session_ended` frame on the chat socket — GroupSessionLive
+  // swaps the room for its exit screen.
+  onRoomEnded = null,
   groupSessionRemainingMs = null,
   isHost = false,
   onEndSession = null,
@@ -218,6 +223,10 @@ export default function GroupSessionClassroomUI({
 
   const containerRef = useRef(null);
   const room = useRoomContext();
+  // Read through a ref so the chat socket effect never reconnects just
+  // because the parent re-rendered with a new callback.
+  const onRoomEndedRef = useRef(onRoomEnded);
+  useEffect(() => { onRoomEndedRef.current = onRoomEnded; }, [onRoomEnded]);
   const { user } = useAuth();
   const myUserId = user?.id ? String(user.id) : null;
   const hostId = session?.hostId ? String(session.hostId) : null;
@@ -390,7 +399,15 @@ export default function GroupSessionClassroomUI({
 
         ws.onmessage = (ev) => {
           try {
-            const { data } = JSON.parse(ev.data);
+            const frame = JSON.parse(ev.data);
+            // Not every frame is chat. The server sends `session_ended` when
+            // the room closes; this used to fall through and be appended to
+            // the chat as an empty message.
+            if (frame?.type === "session_ended") {
+              onRoomEndedRef.current?.(frame.data?.reason || "ended");
+              return;
+            }
+            const { data } = frame;
             if (!data) return;
 
             setChatMessages((prev) => {
@@ -667,6 +684,7 @@ export default function GroupSessionClassroomUI({
         <AssistanceMenu />
         <GroupSessionControlBar
           onLeave={onLeave}
+          onLeaveRequest={onLeaveRequest}
           role={role}
           activePanel={activePanel}
           onTogglePanel={togglePanel}
