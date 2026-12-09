@@ -1,7 +1,7 @@
 /**
  * Profile — the student's own "public" profile card and its Edit mode.
  *
- * WHERE THE DATA LIVES (this used to be muddled, and the screen lied about it)
+ * Where the data lives (this used to be muddled, and the screen lied about it)
  * ─────────────────────────────────────────────────────────────────────────
  *   name / about / avatar → SERVER, via PATCH /accounts/profiles/<id>/
  *       (ProfileDetailView → auth_flow.apply_profile_edits, which handles
@@ -12,7 +12,7 @@
  *       the old name. The payload was account-shaped too (`username: editName`)
  *       on a screen that edits ONE learner profile out of several.
  *
- *   subjects / hobbies / languages → THIS DEVICE ONLY (localStorage, keyed per
+ *   subjects / hobbies / languages → this device only (localStorage, keyed per
  *       learner profile). LearnerProfile has no field for them, so there is
  *       nothing to persist to. Rather than keep implying they sync, the UI now
  *       says so — see the "Saved on this device" note on the Interests card.

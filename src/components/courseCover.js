@@ -12,7 +12,7 @@
    none of the live courses have one, so without this the grid is a wall of
    bare text blocks with no visual anchor.
 
-   Colour is keyed on WHAT THE COURSE IS, never on a hash of its text. For
+   Colour is keyed on what the course is, never on a hash of its text. For
    academic courses that means the class number, so it reads as deliberate
    class-level colour coding: every Class 9 card is the same green, every
    Class 12 the same violet. Hashing the title instead gave three identical
@@ -40,7 +40,7 @@ export const CLASS_HUES = {
    palette only lowers the odds; it never rules collisions out.
 
    Positional assignment (pass the card's index in the group) would also be
-   collision-free, but it is not stable: Browse renders a SEARCHED AND FILTERED
+   collision-free, but it is not stable: Browse renders a searched and filtered
    list, so a course would change colour as the user types, and the dashboard
    empty state renders its own three-course slice, so the same course would
    wear different colours on two screens. The category is a property of the

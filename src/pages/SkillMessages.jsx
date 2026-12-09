@@ -1,4 +1,4 @@
-// PLACEMENT: student_dashboard/src/pages/SkillMessages.jsx   (REPLACE WHOLE FILE)
+// PLACEMENT: student_dashboard/src/pages/SkillMessages.jsx   (replace whole file)
 // DEPLOY:    /app/student_dashboard/src/pages/SkillMessages.jsx
 //
 // What changed:

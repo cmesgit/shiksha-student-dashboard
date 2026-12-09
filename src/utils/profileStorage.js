@@ -1,6 +1,6 @@
 // Local draft cache for the profile forms.
 //
-// ⚠️ KEYED PER LEARNER PROFILE, not per account.
+// Note: Keyed per learner profile, not per account.
 //
 // These keys used to be flat ("shiksha_public_profile" /
 // "shiksha_private_details"), i.e. shared by every child on the account. One

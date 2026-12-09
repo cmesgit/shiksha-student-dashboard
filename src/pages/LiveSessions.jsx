@@ -1,3 +1,10 @@
+/*
+ * Student's Live classes page: upcoming, live and past classes for the
+ * active course, plus the three most recent recordings.
+ *
+ * Data: /livestream/student/sessions/?course_id=... and
+ * /courses/student/recordings/all/?limit=3. Joining opens /live/:id.
+ */
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Fragment, useState, useEffect, useRef, useMemo } from "react";
@@ -54,7 +61,7 @@ const UPCOMING_STATUSES = new Set([
 ]);
 
 // Only covers the statuses actually rendered through the tag branch below
-// (PAUSED / RECONNECTING / WAITING_FOR_TEACHER / CANCELLED — SCHEDULED, LIVE,
+// (PAUSED / RECONNECTING / WAITING_FOR_TEACHER / cancelled — scheduled, live,
 // and COMPLETED each render their own treatment). `tone` picks an .ac-tag--*
 // variant from the shared vocabulary, so the colours stay in tokens.css.
 const STATUS_CONFIG = {
@@ -334,7 +341,7 @@ export default function LiveSessions() {
   // "This week", "Latest recordings".
   //
   // The design's second "This week" stat is "Attended so far — 2 of 2".
-  // ATTENDANCE DOES NOT EXIST in this backend: no model, field, endpoint or
+  // Attendance does not exist in this backend: no model, field, endpoint or
   // aggregate. LiveSessionAttendance is LiveKit room-presence telemetry for a
   // single call, with no roll-call, denominator or "attended" threshold. It
   // renders as an explicit unknown rather than an invented number.

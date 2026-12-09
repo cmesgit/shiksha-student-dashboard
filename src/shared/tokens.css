@@ -20,7 +20,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* ── Role chrome — THE PER-APP BLOCK (student) ─────────────────────── */
+  /* ── Role chrome — The per-app block (student) ─────────────────────── */
   --side-bg:      #425f7f;   /* sidebar background */
   --side-accent:  #13899b;   /* avatar fill, live pulse, unread dot */
   --action:       #425f7f;   /* primary action button */
@@ -486,7 +486,7 @@
    student/teacher distinction survives the theme flip. */
 :root[data-theme="dark"] { --side-bg: #22344a; }
 
-/* 🔴 The dark block's --acc-ink / --acc-soft above are DEAD without this rule.
+/* Note: The dark block's --acc-ink / --acc-soft above are DEAD without this rule.
    Custom properties resolve from the nearest ancestor that sets them, and
    specificity does not enter into it: [data-track="academy"] sits on the
    LAYOUT ROOT, a descendant of <html>, so its `--acc-ink: var(--primary)`
