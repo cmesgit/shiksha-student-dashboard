@@ -26,7 +26,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useCourse } from "../contexts/CourseContext";
 import { useAuth } from "../contexts/AuthContext";
 import { HiOutlineMenu, HiOutlineX } from "react-icons/hi";
-import { RiDashboardLine, RiBookOpenLine, RiGraduationCapFill, RiSparkling2Fill } from "react-icons/ri";
+import { RiDashboardLine, RiBookOpenLine, RiGraduationCapFill, RiSparkling2Fill, RiUserHeartLine } from "react-icons/ri";
 import ProfileSwitcher from "../shared/ProfileSwitcher";
 import "../styles/header.css";
 import "../shared/ProfileSwitcher.css";
@@ -36,14 +36,14 @@ import "../shared/MessagesPopover.css";
 import NotificationBell from "./NotificationBell";
 import { pageTitleFor } from "../utils/academyNav";
 import { pageTitleForSkill, firstName } from "../utils/skillNav";
-import { HOME_URL, TEACHER_DASHBOARD_URL as TEACHER_URL } from "../config/urls";
+import { HOME_URL, TEACHER_DASHBOARD_URL as TEACHER_URL, TEACHER_COUNSELLOR_URL } from "../config/urls";
 
 // "Saturday, 25 July 2026" — en-GB, matching the design's date sub-line.
 const DATE_FMT = { weekday: "long", day: "numeric", month: "long", year: "numeric" };
 
 export default function Header({ toggleMenu, menuOpen }) {
   const { activeTrack, setTrack } = useCourse();
-  const { activeProfile, user } = useAuth();
+  const { activeProfile, user, hasRole } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
@@ -82,6 +82,11 @@ export default function Header({ toggleMenu, menuOpen }) {
             isSkill
               ? { label: "Switch to Academy", icon: <RiGraduationCapFill />, onClick: () => { setTrack("academy"); navigate("/"); } }
               : { label: "Switch to Skill Dev", icon: <RiSparkling2Fill />, onClick: () => { setTrack("skill"); navigate("/"); } },
+            /* An approved counsellor (COUNSELOR role) had no link from here
+               back to the counsellor console in the teacher app. */
+            ...(hasRole?.("COUNSELOR")
+              ? [{ label: "Counsellor console", icon: <RiUserHeartLine />, onClick: () => { window.location.href = TEACHER_COUNSELLOR_URL; } }]
+              : []),
           ]}
         />
       </div>
