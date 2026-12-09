@@ -243,6 +243,9 @@ export default function SkillBookTutor() {
             <div className="sbk-row"><span>Slot</span><b>{slot ? AV.label(slot) : "Pick a slot"}</b></div>
             {isTrack && <div className="sbk-row"><span>Sessions</span><b>{pricing.bundle_sessions} sessions</b></div>}
             <div className="sbk-row"><span>Duration</span><b>60 min</b></div>
+            {/* Cancellation policy (backend skills/cancellation.py) — shown
+                before booking, since it is what the learner agrees to. */}
+            <div className="sbk-row"><span>Free cancellation</span><b>Up to {t.cancel_notice_hours ?? 12} h before</b></div>
             <div className="sbk-row"><span>Price</span><b className="sbk-priceValue">{pricing?.is_free ? "Free during launch" : rupees(pricing?.unit_price ?? 0)}</b></div>
           </div>
 

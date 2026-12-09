@@ -326,6 +326,17 @@ export default function SkillSessionDetail() {
           <div style={{ textAlign: "center", fontSize: 12.5, color: "#059669", fontWeight: 600 }}>✓ You've reviewed this session</div>
         )}
 
+        {/* Cancellation policy: a confirmed session is cancelled (or moved,
+            free, once) from the sessions list, where the notice-window rules
+            are explained. The free-until line comes from the server. */}
+        {!isRequested && s.can_cancel && (
+          <button onClick={() => navigate("/skill-dev/sessions")} style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", background: "none", color: T.soft, borderRadius: 12, padding: "10px", fontSize: 12.5, fontWeight: 600, fontFamily: "Poppins, sans-serif", textDecoration: "underline" }}>
+            {s.free_cancel_until && !s.late_if_cancelled
+              ? `Cancel or change time · free until ${new Date(s.free_cancel_until).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`
+              : "Cancel or change time"}
+          </button>
+        )}
+
         {isRequested && (
           <button onClick={handleCancel} disabled={cancelling} style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", background: "none", color: "#9ca3af", borderRadius: 12, padding: "10px", fontSize: 12.5, fontWeight: 600, fontFamily: "Poppins, sans-serif", textDecoration: "underline" }}>
             {cancelling ? "Cancelling…" : "Cancel this request"}
