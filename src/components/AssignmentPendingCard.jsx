@@ -19,12 +19,12 @@ export default function AssignmentPendingCard({
     <div className="assignmentPendingCard" onClick={handleClick}>
       
       <div className="assignmentPendingCard__top">
-        {/* ✅ LABEL ADDED */}
+        {/* LABEL ADDED */}
         <p className="assignmentPendingCard__label">Title:</p>
         <p className="assignmentPendingCard__title">{title}</p>
       </div>
 
-      {/* ✅ LABEL ADDED */}
+      {/* LABEL ADDED */}
       {chapter && (
         <p className="assignmentPendingCard__chapter">
           <span className="assignmentPendingCard__label">Chapter:</span> {chapter}

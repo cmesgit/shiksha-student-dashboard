@@ -1,5 +1,5 @@
 /**
- * PLACEMENT: student_dashboard/src/pages/SkillSessionDetail.jsx  (REPLACE WHOLE FILE)
+ * PLACEMENT: student_dashboard/src/pages/SkillSessionDetail.jsx  (replace whole file)
  * DEPLOY:    /app/student_dashboard/src/pages/SkillSessionDetail.jsx
  *
  * Wired to: GET /skill/sessions/<id>/

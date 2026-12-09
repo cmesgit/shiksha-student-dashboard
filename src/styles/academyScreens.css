@@ -44,7 +44,7 @@
   margin-bottom: 16px;
 }
 .ac-head__title {
-  /* line-height and margin-bottom are both load-bearing — Montserrat's
+  /* line-height and margin-bottom are both essential — Montserrat's
      `normal` line-height has zero leading, so without them the title's
      descenders sit flush on the subtitle. Mirrors the teacher app's copy;
      academyScreens.css is not synced, so change both together. */

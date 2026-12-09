@@ -1,7 +1,7 @@
 /**
  * The platform flags a visitor is allowed to read, from GET /api/public-config/.
  *
- * ⚠ Why not `featureFlags` from AuthContext, given this app is authenticated?
+ * Note: Why not `featureFlags` from AuthContext, given this app is authenticated?
  * Because `contexts/AuthContext.jsx` is a GENERATED file — its canonical
  * source is `shared/src/contexts/AuthContext.jsx` and it is propagated by
  * `node shared/sync.mjs`. Adding a key to its DEFAULT_FEATURE_FLAGS here

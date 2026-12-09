@@ -8,7 +8,7 @@ import "../styles/dashboardTicker.css";
 /* "From ShikshaCom" — the student dashboard's ticker card
  * (design_handoff_live_ticker Phase 7, slot 5).
  *
- * ⚠ NOT RENDERED ON MOBILE, and that needs no code: this mounts inside
+ * Note: Not rendered on mobile, and that needs no code: this mounts inside
  * `.dashboardRight`, which lives under the `.desktopOnly` wrapper
  * (`Dashboard.jsx:725`) that `dashboard.css:873` removes entirely below
  * 768px. Mobile's stacked sections (`Dashboard.jsx`'s renderMobileSections())

@@ -13,7 +13,7 @@
 //    to Skill Dev silently changed which home the other sibling
 //    landed on. The legacy un-keyed value is migrated on first read,
 //    then removed.
-// 3. PROFILE SWITCHES RESET COURSE STATE. Courses are refetched when
+// 3. Profile switches reset course state. Courses are refetched when
 //    the active profile changes (the /courses/my/ endpoint is now
 //    profile-scoped server-side), and the previous activeCourse is
 //    kept ONLY if it exists in the new profile's list — no more

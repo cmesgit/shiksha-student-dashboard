@@ -237,7 +237,7 @@ export default function ControlBar({
           shows duration in the sidebar instead, see ClassroomUI.jsx) */}
       {!hideTimer && <div className="cb-timer">{formatTime(elapsed)}</div>}
 
-      {/* CENTER — MAIN ACTIONS */}
+      {/* Center — main actions */}
       <div className="cb-center">
 
         {/* Mute */}

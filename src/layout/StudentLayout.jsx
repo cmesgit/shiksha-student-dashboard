@@ -51,7 +51,7 @@ export default function StudentLayout() {
     preventScrollOnSwipe: false,
   });
 
-  // ───── LIVE SESSION FULLSCREEN MODE ─────
+  // ───── live session fullscreen mode ─────
   if (isLiveSession) {
     return (
       <div className="studentLayout studentLayout--live">

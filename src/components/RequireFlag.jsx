@@ -4,7 +4,7 @@
 // but deliberately generic — the next flag-gated route should reuse this
 // rather than hand-rolling the same three branches again.
 //
-// ⚠ This reads `user.feature_flags`, NOT a `featureFlags` value off the
+// Note: This reads `user.feature_flags`, NOT a `featureFlags` value off the
 // context, because this app's AuthContext does not expose one. The teacher
 // app's does, and so does the canonical shared/src copy — this app's
 // AuthContext.jsx has drifted ~177 lines behind canonical. Resolving that
@@ -14,7 +14,7 @@
 // raw /accounts/me/ payload instead: AuthContext does `setUser(data)`, so the
 // whole response — feature_flags included — is already on `user`.
 //
-// ⚠ Fail-closed: a missing or not-yet-deployed flag reads as `undefined` →
+// Note: Fail-closed: a missing or not-yet-deployed flag reads as `undefined` →
 // falsy → gate CLOSED. A frontend ahead of its backend must hide the feature,
 // not reveal it.
 

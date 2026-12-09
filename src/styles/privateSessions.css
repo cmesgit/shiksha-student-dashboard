@@ -91,7 +91,7 @@
 .ps__requestBtn:hover { background: #15803d; }
 
 /* ═════════════════════════════════════════════════════
-   SESSION DETAIL VIEW
+   Session detail view
 ═════════════════════════════════════════════════════ */
 .ps__detail {
   background: white;
@@ -343,7 +343,7 @@
 .ps__formSubmitBtn:hover { background: #15803d; }
 
 /* ═════════════════════════════════════════════════════
-   STATUS BAR VARIANTS
+   Status bar variants
 ═════════════════════════════════════════════════════ */
 .ps__statusBar--pending { background: #fffbeb; color: #d97706; border-bottom: 1px solid #fcd34d; }
 .ps__statusBar--completed { background: #f0fdf4; color: #16a34a; border-bottom: 1px solid #bbf7d0; }
@@ -371,7 +371,7 @@
 }
 
 /* ═════════════════════════════════════════════════════
-   LIVE SESSION STATES
+   Live session states
 ═════════════════════════════════════════════════════ */
 .tps__live-loading {
   display: flex; flex-direction: column; align-items: center;
@@ -392,7 +392,7 @@
 .tps__live-error p { color: #64748b; margin: 0 0 24px; max-width: 400px; }
 
 /* ═════════════════════════════════════════════════════
-   STEP 2 — STUDENT AUTOCOMPLETE PICKER
+   Step 2 — student autocomplete picker
 ═════════════════════════════════════════════════════ */
 
 /* Step 2 outer wrapper */

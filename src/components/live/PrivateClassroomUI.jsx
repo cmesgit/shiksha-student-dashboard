@@ -65,7 +65,7 @@ export default function PrivateClassroomUI({
     };
   }, []);
 
-  /* ───── RE-RENDER ON TRACK CHANGES ───── */
+  /* ───── re-render on track changes ───── */
   useEffect(() => {
     if (!room) return;
     const events = [
@@ -77,7 +77,7 @@ export default function PrivateClassroomUI({
     return () => { events.forEach((evt) => room.off(evt, bump)); };
   }, [room]);
 
-  /* ───── LOCAL RAISE HAND ───── */
+  /* ───── local raise hand ───── */
   useEffect(() => {
     const handleLocal = (e) => {
       const { type, identity } = e.detail;

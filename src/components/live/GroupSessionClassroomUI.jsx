@@ -159,7 +159,7 @@ function ParticipantTile({ trackRef, variant, isLocal, isHost, micOn, speaking, 
   );
 }
 
-/* 🔴 OD-01 makes this disclosure a hard requirement on RC-011, not a nicety.
+/* Note: OD-01 makes this disclosure a hard requirement on RC-011, not a nicety.
  *
  * The decision resolved that in an **instant collaboration** anyone the host
  * admitted may ask to control the host's desktop — including an
@@ -170,7 +170,7 @@ function ParticipantTile({ trackRef, variant, isLocal, isHost, micOn, speaking, 
  * them standing to request desktop control, is exactly the kind of silent
  * widening this pack exists to prevent."
  *
- * Two conditions, both load-bearing:
+ * Two conditions, both essential:
  *   - `instant` only. In a classroom OD-01 keeps control teacher-initiated,
  *     so admitting confers no such standing and claiming otherwise would be
  *     a lie in the opposite direction.

@@ -28,7 +28,7 @@ export default function useNotificationNavigator() {
   // Navigate, persisting the track when the destination belongs to the
   // other one.
   //
-  // The setTrack() is the load-bearing part. CourseContext ranks route
+  // The setTrack() is the key part. CourseContext ranks route
   // ABOVE the stored override, so landing on /skill-dev/* already flips the
   // chrome — but the override still says "academy". Touch any track-neutral
   // route afterwards (/, /chat, /profile) and the whole UI snaps back; and
