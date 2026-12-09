@@ -104,7 +104,7 @@ export default function QuizAttempts() {
           <tbody>
             {attempts.length === 0 ? (
               <tr>
-                <td colSpan={5} style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                <td colSpan={5} style={{ textAlign: "center", padding: "24px", color: "var(--ink-faint)" }}>
                   No submitted attempts yet.
                 </td>
               </tr>
