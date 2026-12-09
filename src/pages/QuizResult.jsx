@@ -100,7 +100,14 @@ export default function QuizResult() {
   const handleReattempt = async () => {
     try {
       // Deliberate retake — opt in (see StartQuizView's docstring).
-      await api.post(`/quizzes/${quizId}/start/`, { new_attempt: true });
+      const res = await api.post(`/quizzes/${quizId}/start/`, { new_attempt: true });
+      // Out of attempts: the server answers 200 with this flag rather than an
+      // error, and navigating anyway bounced the learner straight back here.
+      if (res.data?.attempts_exhausted) {
+        setShowReattemptModal(false);
+        showToast({ type: "error", message: res.data.detail || "No attempts left for this test." });
+        return;
+      }
       const path = resultData?.quiz_type === "practice" ? "practice" : "take";
       navigate(`/subjects/quiz/${subjectId}/${path}/${quizId}`);
     } catch (err) {
