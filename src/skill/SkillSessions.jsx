@@ -9,6 +9,7 @@ import { LoadingState, EmptyState } from "../components/StateViews";
 import SkillReviewModal from "../components/SkillReviewModal";
 import SkillModal from "../components/SkillModal";
 import { useSkillToast } from "../components/useSkillToast";
+import * as AV from "./availability";
 import "../styles/skillSessions.css";
 
 // "lapsed" = the slot passed without the session being held (the backend's
@@ -21,7 +22,30 @@ const STATUS_LABEL = {
   completed: "Completed",
   lapsed: "Didn't take place",
 };
-const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+
+/* Cancellation policy (backend skills/cancellation.py). Every decision —
+   free or late, what is still allowed — comes from the server's fields on
+   each session (`late_if_cancelled`, `can_cancel`, `can_reschedule`,
+   `can_report_no_show`, `refund_due`…). This screen used to compute a
+   hard-coded 12-hour window itself and promise a free reschedule that did
+   not exist; now the window is each teacher's own and the reschedule is
+   real. */
+const fmtWhen = (iso) => (iso
+  ? new Date(iso).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+  : "");
+
+/** One line under a cancelled / not-held session saying what happened. */
+function outcomeNote(s) {
+  if (s.teacher_no_show) return "You reported that the teacher didn't join. It counts against them.";
+  if (s.status !== "cancelled") return null;
+  if (s.cancelled_by === "expert") return "Cancelled by the teacher.";
+  if (s.cancelled_by === "learner") {
+    return s.late_cancel
+      ? "You cancelled inside the teacher's notice window — a late cancellation."
+      : "You cancelled with enough notice — no penalty.";
+  }
+  return null;
+}
 
 export default function SkillSessions({ setTab = () => {} }) {
   const { api } = useAuth();
@@ -35,6 +59,9 @@ export default function SkillSessions({ setTab = () => {} }) {
   const [loading, setLoading] = useState(true);
   const [rateFor, setRateFor] = useState(null);
   const [cancelFor, setCancelFor] = useState(null);
+  const [moveFor, setMoveFor] = useState(null);
+  const [noShowFor, setNoShowFor] = useState(null);
+  const [standing, setStanding] = useState(null);
 
   const load = useCallback((quiet = false) => {
     if (!quiet) setLoading(true);
@@ -45,6 +72,7 @@ export default function SkillSessions({ setTab = () => {} }) {
       .then(([dash, sessions]) => {
         setUpcoming(dash.data.upcoming_sessions || []);
         setPast(dash.data.past_sessions || []);
+        setStanding(dash.data.booking_standing || null);
         const awaiting = (Array.isArray(sessions.data) ? sessions.data : [])
           .find((s) => s.status === "needs_reconfirmation");
         setReschedule(awaiting || null);
@@ -79,11 +107,23 @@ export default function SkillSessions({ setTab = () => {} }) {
     }
   };
 
+  const confirmRefund = async (s) => {
+    try {
+      await api.post(`/skill/sessions/${s.session_id || s.id}/refund-received/`);
+      showToast("Thanks — the teacher has been told.");
+      load(true);
+    } catch (e) {
+      showToast(e?.response?.data?.detail || "Couldn't save that — please try again.");
+    }
+  };
+
   const rows = tab === "upcoming" ? upcoming : past;
 
   return (
     <div className="ss-screen">
       <SkillReviewModal onDone={() => load(true)} />
+
+      <StandingBanner standing={standing} />
 
       <div className="ss-seg">
         <button className={`ss-seg__btn ${tab === "upcoming" ? "is-active" : ""}`} onClick={() => setLocalTab("upcoming")}>Upcoming</button>
@@ -124,11 +164,25 @@ export default function SkillSessions({ setTab = () => {} }) {
 
                 {tab === "upcoming" ? (
                   <>
-                    {(s.live || s.joinable) && (
+                    {(s.live || s.joinable) && !s.can_report_no_show && (
                       <button className="ss-btn ss-btn--join" onClick={() => joinSession(s.session_id || s.id)}>Join session</button>
                     )}
-                    <button className="ss-btn ss-btn--cancel" onClick={() => setCancelFor(s)}>Cancel</button>
+                    {s.can_report_no_show && (
+                      <button className="ss-btn ss-btn--cancel" onClick={() => setNoShowFor(s)}>Teacher didn't join?</button>
+                    )}
+                    {s.can_reschedule && (
+                      <button className="ss-btn ss-btn--keep" onClick={() => setMoveFor(s)}>Change time</button>
+                    )}
+                    {s.can_cancel && (
+                      <button className="ss-btn ss-btn--cancel" onClick={() => setCancelFor(s)}>Cancel</button>
+                    )}
                   </>
+                ) : s.refund_due && !s.refund_received_at ? (
+                  <button className="ss-btn ss-btn--accept" onClick={() => confirmRefund(s)}>I got my refund</button>
+                ) : s.can_report_no_show ? (
+                  <button className="ss-btn ss-btn--cancel" onClick={() => setNoShowFor(s)}>Teacher didn't join?</button>
+                ) : s.status === "cancelled" ? (
+                  <span className="ss-lapsedNote">{s.refund_received_at ? "Refunded" : "Cancelled"}</span>
                 ) : s.status === "lapsed" ? (
                   /* Nothing to rate — this session never happened. Offering
                      "Rate session" here would be insulting and would let a
@@ -138,6 +192,18 @@ export default function SkillSessions({ setTab = () => {} }) {
                   <span className="ss-myStars">★★★★★</span>
                 ) : (
                   <button className="ss-btn ss-btn--rate" onClick={() => setRateFor(s)}>Rate session</button>
+                )}
+
+                {outcomeNote(s) && (
+                  <div className="ss-outcome">
+                    {outcomeNote(s)}
+                    {s.refund_due && !s.refund_received_at && " The teacher has been asked to refund your payment."}
+                  </div>
+                )}
+                {tab === "upcoming" && s.free_cancel_until && s.can_cancel && (
+                  <div className="ss-outcome ss-outcome--quiet">
+                    Free cancellation until {fmtWhen(s.free_cancel_until)} ({s.notice_hours}-hour notice).
+                  </div>
                 )}
 
                 {resched && (
@@ -167,6 +233,25 @@ export default function SkillSessions({ setTab = () => {} }) {
           api={api}
           onClose={() => setCancelFor(null)}
           onCancelled={() => { setCancelFor(null); showToast("Session cancelled."); load(true); }}
+          onMoved={() => { setCancelFor(null); showToast("Session moved. The teacher has been told."); load(true); }}
+        />
+      )}
+
+      {moveFor && (
+        <MoveModal
+          session={moveFor}
+          api={api}
+          onClose={() => setMoveFor(null)}
+          onMoved={() => { setMoveFor(null); showToast("Session moved. The teacher has been told."); load(true); }}
+        />
+      )}
+
+      {noShowFor && (
+        <NoShowModal
+          session={noShowFor}
+          api={api}
+          onClose={() => setNoShowFor(null)}
+          onDone={() => { setNoShowFor(null); showToast("Reported. Thanks for letting us know."); load(true); }}
         />
       )}
 
@@ -186,49 +271,100 @@ export default function SkillSessions({ setTab = () => {} }) {
   );
 }
 
-function CancelModal({ session, api, onClose, onCancelled }) {
+function StandingBanner({ standing }) {
+  if (!standing) return null;
+  if (standing.paused_until) {
+    return (
+      <div className="ss-standing ss-standing--paused" role="status">
+        <strong>New bookings are paused until {fmtWhen(standing.paused_until)}.</strong>{" "}
+        You've had {standing.marks} late cancellations or missed sessions in the last 30 days.
+        Your existing sessions are not affected.
+      </div>
+    );
+  }
+  if (standing.marks > 0) {
+    return (
+      <div className="ss-standing" role="status">
+        {standing.marks} of {standing.limit} late cancellations or missed sessions in the last 30 days.
+        At {standing.limit}, new bookings pause for 7 days.
+      </div>
+    );
+  }
+  return null;
+}
+
+function CancelModal({ session, api, onClose, onCancelled, onMoved }) {
+  const id = session.session_id || session.id;
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [now] = useState(() => Date.now());
-  const scheduled = session.scheduled_for ? new Date(session.scheduled_for) : null;
-  const isLate = scheduled ? scheduled.getTime() - now < TWELVE_HOURS_MS : false;
+  const [moving, setMoving] = useState(false);
+  // Ask the server what cancelling NOW means — the list may be minutes old,
+  // and a session can cross into the notice window while it sits open.
+  const [policy, setPolicy] = useState(session);
+  useEffect(() => {
+    let live = true;
+    api.get(`/skill/sessions/${id}/cancel/`).then((r) => { if (live) setPolicy({ ...session, ...r.data }); }).catch(() => {});
+    return () => { live = false; };
+  }, [api, id, session]);
+
+  const confirmed = ["confirmed", "needs_reconfirmation"].includes(policy.status);
+  const late = Boolean(policy.late_if_cancelled);
+  const hours = policy.notice_hours;
+  const paid = session.payment_status === "paid";
 
   const confirm = async () => {
     if (busy) return;
     setBusy(true); setErr("");
     try {
-      // `reason` isn't consumed by StudentCancelSessionView yet — harmless to
-      // send now, ready for when the backend logs it.
-      await api.post(`/skill/sessions/${session.session_id || session.id}/cancel/`, { reason });
+      await api.post(`/skill/sessions/${id}/cancel/`, { reason });
       onCancelled();
     } catch (e) {
-      // A CONFIRMED session currently 409s — cancellation there requires
-      // messaging the expert, which this modal can't do; surface the real
-      // reason rather than pretending it succeeded.
       setErr(e?.response?.data?.detail || "Couldn't cancel — please try again.");
       setBusy(false);
     }
   };
 
+  if (moving) {
+    return <MoveModal session={session} api={api} onClose={() => setMoving(false)} onMoved={onMoved} />;
+  }
+
   return (
-    <SkillModal open onClose={onClose} title="Cancel this session?" maxWidth={440}>
+    <SkillModal open onClose={onClose} title="Cancel this session?" maxWidth={460}>
       <div className="ss-cancelLabel">&ldquo;{session.topic}&rdquo; with {session.expert_name} · {session.when}</div>
 
-      {isLate ? (
+      {!confirmed ? (
+        <div className="ss-noticeBox ss-noticeBox--free">
+          <strong>Free cancellation.</strong> {session.expert_name} hasn't confirmed yet, so there's no penalty and the time is released.
+        </div>
+      ) : late ? (
         <div className="ss-noticeBox ss-noticeBox--late">
-          <strong>Late cancellation.</strong> This session starts within the expert's 12-hour notice window — you'll be offered one free reschedule instead of a fresh booking.
+          <strong>Late cancellation.</strong> This session starts within {session.expert_name}'s {hours}-hour notice window.
+          It will count as a late cancellation{paid ? ", and the teacher may keep your payment" : ""}.
+          Three late cancellations or missed sessions in 30 days pause new bookings for 7 days.
         </div>
       ) : (
         <div className="ss-noticeBox ss-noticeBox--free">
-          <strong>Free cancellation.</strong> You're outside the expert's 12-hour notice window — the slot is released with no penalty.
+          <strong>Free cancellation.</strong> You're outside {session.expert_name}'s {hours}-hour notice window — no penalty.
+          {paid && " The teacher will be asked to refund your payment."}
         </div>
       )}
 
-      <label className="ss-reasonLabel">Reason (optional, shared with the expert)</label>
+      {confirmed && policy.can_reschedule && (
+        <div className="ss-moveOffer">
+          <div>
+            <strong>Can't make this time?</strong> Move it to another open slot instead — free, once per session{late ? ", and it won't count against you" : ""}.
+          </div>
+          <button className="ss-btn ss-btn--keep" onClick={() => setMoving(true)} disabled={busy}>Change time</button>
+        </div>
+      )}
+
+      <label className="ss-reasonLabel" htmlFor="ss-cancel-reason">Reason (optional, shared with the teacher)</label>
       <textarea
+        id="ss-cancel-reason"
         className="ss-reasonInput"
         value={reason} onChange={(e) => setReason(e.target.value)}
+        maxLength={500}
         placeholder="e.g. Something came up at work…"
       />
 
@@ -236,7 +372,122 @@ function CancelModal({ session, api, onClose, onCancelled }) {
 
       <div className="ss-cancelActions">
         <button className="ss-btn ss-btn--keepBooking" onClick={onClose} disabled={busy}>Keep booking</button>
-        <button className="ss-btn ss-btn--cancelSession" onClick={confirm} disabled={busy}>Cancel session</button>
+        <button className="ss-btn ss-btn--cancelSession" onClick={confirm} disabled={busy}>
+          {busy ? "Cancelling…" : late ? "Cancel anyway" : "Cancel session"}
+        </button>
+      </div>
+    </SkillModal>
+  );
+}
+
+/** The learner's one free move of a confirmed session to another open slot
+    on the teacher's weekly grid (same grid the booking page uses). */
+function MoveModal({ session, api, onClose, onMoved }) {
+  const id = session.session_id || session.id;
+  const [avail, setAvail] = useState(null);
+  const [slot, setSlot] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    api.get(`/skill/teachers/${session.expert_id}/availability/`)
+      .then((r) => { if (live) setAvail({ open: r.data.open || [], booked: r.data.booked || [] }); })
+      .catch(() => { if (live) setAvail({ open: [], booked: [] }); });
+    return () => { live = false; };
+  }, [api, session.expert_id]);
+
+  const free = (avail?.open || []).filter((k) => {
+    const [di, si] = k.split("-").map(Number);
+    return !avail.booked.includes(k) && !AV.isPastToday(di, si);
+  });
+  const dayLabels = AV.shortDayLabels();
+
+  const save = async () => {
+    if (!slot || busy) return;
+    setBusy(true); setErr("");
+    try {
+      await api.post(`/skill/sessions/${id}/reschedule/`, { slot_key: slot });
+      onMoved();
+    } catch (e) {
+      setErr(e?.response?.data?.detail || "Couldn't move it — please try again.");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SkillModal open onClose={onClose} title="Pick a new time" maxWidth={480}>
+      <div className="ss-cancelLabel">
+        &ldquo;{session.topic}&rdquo; with {session.expert_name} · now {session.when}.
+        You can move a session once, for free.
+      </div>
+      {avail === null ? (
+        <div className="ss-moveEmpty">Loading free times…</div>
+      ) : free.length === 0 ? (
+        <div className="ss-moveEmpty">{session.expert_name} has no other free times this week. You can still cancel, or message them.</div>
+      ) : (
+        <div className="ss-moveGrid">
+          {AV.DAYS.map((d, di) => {
+            const day = free.filter((k) => Number(k.split("-")[0]) === di);
+            if (day.length === 0) return null;
+            return (
+              <div className="ss-moveDay" key={d}>
+                <div className="ss-moveDayLabel">{dayLabels[di]}</div>
+                <div className="ss-movePills">
+                  {day.map((k) => (
+                    <button
+                      type="button" key={k}
+                      className={`ss-movePill${slot === k ? " is-selected" : ""}`}
+                      aria-pressed={slot === k}
+                      onClick={() => setSlot(k)}
+                    >
+                      {AV.SLOTS[Number(k.split("-")[1])]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {err && <div className="ss-reviewErr">{err}</div>}
+      <div className="ss-cancelActions">
+        <button className="ss-btn ss-btn--keepBooking" onClick={onClose} disabled={busy}>Back</button>
+        <button className="ss-btn ss-btn--accept" onClick={save} disabled={!slot || busy}>
+          {busy ? "Moving…" : slot ? `Move to ${AV.label(slot)}` : "Pick a time"}
+        </button>
+      </div>
+    </SkillModal>
+  );
+}
+
+function NoShowModal({ session, api, onClose, onDone }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const report = async () => {
+    if (busy) return;
+    setBusy(true); setErr("");
+    try {
+      await api.post(`/skill/sessions/${session.session_id || session.id}/report-no-show/`);
+      onDone();
+    } catch (e) {
+      setErr(e?.response?.data?.detail || "Couldn't report it — please try again.");
+      setBusy(false);
+    }
+  };
+  return (
+    <SkillModal open onClose={onClose} title="Did the teacher not join?" maxWidth={440}>
+      <div className="ss-cancelLabel">&ldquo;{session.topic}&rdquo; with {session.expert_name} · {session.when}</div>
+      <div className="ss-noticeBox ss-noticeBox--late">
+        Report this only if {session.expert_name} never started the class. It counts as a strike against
+        the teacher{session.payment_status === "paid" ? ", and they'll be asked to refund your payment" : ""}.
+      </div>
+      {err && <div className="ss-reviewErr">{err}</div>}
+      <div className="ss-cancelActions">
+        <button className="ss-btn ss-btn--keepBooking" onClick={onClose} disabled={busy}>Not now</button>
+        <button className="ss-btn ss-btn--cancelSession" onClick={report} disabled={busy}>
+          {busy ? "Reporting…" : "Report no-show"}
+        </button>
       </div>
     </SkillModal>
   );
