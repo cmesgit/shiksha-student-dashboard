@@ -346,9 +346,9 @@ export default function QuizResult() {
         <div className="qraScoreHero">
           <div className="qraRingWrap">
             <svg width="128" height="128" viewBox="0 0 128 128" className="qraRingSvg">
-              <circle cx="64" cy="64" r="56" fill="none" stroke="#e5eaed" strokeWidth="10" />
+              <circle cx="64" cy="64" r="56" fill="none" stroke="var(--border)" strokeWidth="10" />
               <circle
-                cx="64" cy="64" r="56" fill="none" stroke={pct >= 75 ? "#22c55e" : pct >= 50 ? "#f59e0b" : "#ef4444"}
+                cx="64" cy="64" r="56" fill="none" stroke={pct >= 75 ? "var(--quiz-correct)" : pct >= 50 ? "var(--quiz-amber)" : "var(--quiz-wrong)"}
                 strokeWidth="10" strokeLinecap="round" transform="rotate(-90 64 64)"
                 strokeDasharray={`${(pct / 100) * (2 * Math.PI * 56)} ${2 * Math.PI * 56}`}
               />
@@ -356,6 +356,11 @@ export default function QuizResult() {
             <div className="qraRingOverlay">
               <div className="qraRingPct">{pct}%</div>
               <div className="qraRingMarks">{resultData.score} / {resultData.total_marks} marks</div>
+              {resultData.penalty_deducted > 0 && (
+                <div className="qraRingPenalty">
+                  −{resultData.penalty_deducted} for {resultData.wrong_count} wrong
+                </div>
+              )}
             </div>
           </div>
 
@@ -404,8 +409,8 @@ export default function QuizResult() {
                   .join(" ");
                 return (
                   <>
-                    <polyline points={toPts("class_avg_pct")} fill="none" stroke="#c7d0d6" strokeWidth="2" strokeDasharray="5 5" />
-                    <polyline points={toPts("pct")} fill="none" stroke="#425f7f" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+                    <polyline points={toPts("class_avg_pct")} fill="none" stroke="var(--quiz-class-avg)" strokeWidth="2" strokeDasharray="5 5" />
+                    <polyline points={toPts("pct")} fill="none" stroke="var(--academy)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
                   </>
                 );
               })()}
