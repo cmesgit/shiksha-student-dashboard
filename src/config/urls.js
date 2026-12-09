@@ -86,6 +86,9 @@ export const APP_DASHBOARD_URL     = APP_URL;
 // "academy" maps to the Faculty dashboard, "skill" to the Guest-expert one.
 export const TEACHER_ACADEMY_URL = TEACHER_URL + "/teacher/dashboard";
 export const TEACHER_SKILL_URL   = TEACHER_URL + "/teacher/expert";
+// The counsellor console (teacher app). Linked from the account menu for an
+// account holding the COUNSELOR role, which approval grants.
+export const TEACHER_COUNSELLOR_URL = TEACHER_URL + "/teacher/counsellor";
 
 // Where a student is sent to enroll in a track they are not in yet.
 export const ACADEMY_BROWSE_URL = HOME_URL + "/courses";
