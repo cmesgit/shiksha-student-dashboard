@@ -166,3 +166,14 @@
 .rs-time { padding: 9px 15px; border: 1.5px solid #dbe6d4; border-radius: 9px; background: #fff; cursor: pointer; font: 600 12.5px 'Poppins', sans-serif; color: #14201a }
 .rs-time--on { border-color: #125027; background: #125027; color: #fff }
 .rs-foot { display: flex; justify-content: flex-end; gap: 9px; padding: 14px 22px 18px; border-top: 1px solid #e9f0e5; flex-wrap: wrap }
+
+/* ── case messages (D2) — tokens only ── */
+.mc-msgs { display: flex; flex-direction: column; gap: 8px }
+.mc-msgs-list { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; padding: 4px 0 }
+.mc-msgs-empty, .mc-msgs-closed { font-size: var(--fs-small); color: var(--ink-muted) }
+.mc-msg { align-self: flex-start; max-width: 80%; background: var(--surface-muted); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 11px }
+.mc-msg--mine { align-self: flex-end; background: var(--surface); border-color: var(--border-strong) }
+.mc-msg-body { font-size: var(--fs-body); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere }
+.mc-msg-meta { font-size: var(--fs-meta); color: var(--ink-muted); margin-top: 3px }
+.mc-msgs-compose { display: flex; gap: 8px; align-items: flex-end }
+.mc-msgs-compose .mc-textarea { min-height: 44px }

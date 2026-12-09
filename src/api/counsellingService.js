@@ -74,3 +74,19 @@ export async function saveReview(id, { rating, comment }) {
 export async function deleteReview(id) {
   return (await api.delete(`/counseling/appointments/${id}/review/`)).data;
 }
+
+// ── In-app room + messages (decisions D1, D2) ───────────────────────────
+
+export async function joinCounsellingRoom(id) {
+  // 403 with a readable `detail` outside the join window or for a request
+  // that isn't confirmed — callers show that text as-is.
+  return (await api.post(`/counseling/appointments/${id}/join/`)).data;
+}
+
+export async function getCaseMessages(id) {
+  return (await api.get(`/counseling/appointments/${id}/messages/`)).data;
+}
+
+export async function sendCaseMessage(id, body) {
+  return (await api.post(`/counseling/appointments/${id}/messages/`, { body })).data;
+}

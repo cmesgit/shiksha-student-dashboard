@@ -74,7 +74,7 @@ export default function RescheduleDialog({ appointment, onClose, onDone }) {
         setError("That slot was just taken — here are the updated times.");
         setSlot(""); setSlots(null); load();
       } else {
-        setError("Couldn't reschedule — check your connection and try again.");
+        setError(e?.response?.data?.detail || "Couldn't reschedule — check your connection and try again.");
       }
       setBusy(false);
     }
@@ -102,8 +102,8 @@ export default function RescheduleDialog({ appointment, onClose, onDone }) {
             <div className="mc-skel" style={{ height: 90 }} />
           ) : days.length === 0 ? (
             <div className="mc-empty">
-              No other open slots in the next three weeks. Cancel and rebook,
-              or message your counsellor.
+              No other open slots in the next three weeks. Cancel this one and
+              book with another counsellor, or pick a later date once new slots open.
             </div>
           ) : (
             <>
