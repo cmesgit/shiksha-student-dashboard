@@ -77,6 +77,13 @@
 }
 .qm-palette-title { font: 700 12px var(--font-display); margin-bottom: 12px; }
 .qm-palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.qm-palette-section {
+  grid-column: 1 / -1; margin-top: 6px;
+  font: 700 11px var(--font-display); color: var(--ink-muted);
+  text-transform: uppercase; letter-spacing: .04em;
+}
+.qm-palette-section:first-child { margin-top: 0; }
+.qm-chip--section { background: var(--academy-soft); color: var(--academy); }
 .qm-pal-cell {
   height: 36px; border-radius: 8px; display: grid; place-items: center; cursor: pointer;
   font: 700 11.5px var(--font-display); background: var(--page-bg); color: var(--ink-3);

@@ -194,7 +194,20 @@ export default function QuizMock() {
         setQuizData(res.data);
         const shuffled = getShuffledQuestions(
           res.data.questions, quizId, attemptNumber, res.data.shuffle_questions !== false);
-        setQuestions(shuffled);
+        // A sectioned mock is sat section by section: group the (possibly
+        // shuffled) paper by section order, keeping the shuffle inside each
+        // section; unsectioned questions go last. Flat quizzes are untouched.
+        const secOrder = new Map((res.data.sections || []).map((sec, i) => [String(sec.id), sec.order ?? i]));
+        setQuestions(secOrder.size
+          ? shuffled
+              .map((qq, i) => [qq, i])
+              .sort(([a, ai], [b, bi]) => {
+                const sa = secOrder.get(String(a.section)) ?? Infinity;
+                const sb = secOrder.get(String(b.section)) ?? Infinity;
+                return sa === sb ? ai - bi : sa - sb;
+              })
+              .map(([qq]) => qq)
+          : shuffled);
 
         // Restore this attempt's draft before the first render of the palette,
         // so a reload comes back to the same answers, marks and question —
@@ -430,6 +443,9 @@ export default function QuizMock() {
 
   const q = questions[index];
   const total = questions.length;
+  const sectionNames = new Map((quizData.sections || []).map((sec) => [String(sec.id), sec.name]));
+  const sectionOf = (qq) => (sectionNames.size ? sectionNames.get(String(qq.section)) || "Other questions" : null);
+  const penalty = quizData.quiz_type === "mock" ? Number(quizData.negative_marks_per_wrong) || 0 : 0;
   const isLast = index === total - 1;
   const answeredCount = Object.keys(answers).length;
   const markedCount = Object.values(marked).filter(Boolean).length;
@@ -463,7 +479,10 @@ export default function QuizMock() {
           <div className="qm-qhead">
             <span className="qm-qnum">Q{index + 1} <span className="qm-qtotal">/ {total}</span></span>
             {q.topic && <span className="qm-chip">{q.topic}</span>}
-            <span className="qm-marks">+{q.marks || 1} marks</span>
+            {sectionOf(q) && <span className="qm-chip qm-chip--section">{sectionOf(q)}</span>}
+            <span className="qm-marks">
+              +{q.marks || 1} marks{penalty > 0 && <> · −{penalty} if wrong</>}
+            </span>
             <button
               className={`qm-mark-btn ${marked[q.id] ? "qm-mark-btn--on" : ""}`}
               onClick={toggleMark}
@@ -518,6 +537,8 @@ export default function QuizMock() {
           <div className="qm-palette-title">Question palette</div>
           <div className="qm-palette-grid">
             {questions.map((pq, idx) => {
+              const sec = sectionOf(pq);
+              const newSection = sec && (idx === 0 || sectionOf(questions[idx - 1]) !== sec);
               const isAns = answers[pq.id] !== undefined;
               const isMk = marked[pq.id];
               const isVis = visited[pq.id];
@@ -526,9 +547,12 @@ export default function QuizMock() {
               else if (isAns) cls += " qm-pal-cell--answered";
               else if (isVis) cls += " qm-pal-cell--visited";
               if (idx === index) cls += " qm-pal-cell--current";
-              return (
+              const cell = (
                 <div key={pq.id} className={cls} onClick={() => goTo(idx)}>{idx + 1}</div>
               );
+              return newSection
+                ? [<div key={`sec-${idx}`} className="qm-palette-section">{sec}</div>, cell]
+                : cell;
             })}
           </div>
           <div className="qm-legend">
