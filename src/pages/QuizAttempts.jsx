@@ -45,7 +45,13 @@ export default function QuizAttempts() {
       setStarting(true);
       // Deliberate retake — opt in, or the backend returns the existing
       // submitted attempt instead of starting a fresh one.
-      await api.post(`/quizzes/${quizId}/start/`, { new_attempt: true });
+      const res = await api.post(`/quizzes/${quizId}/start/`, { new_attempt: true });
+      // Out of attempts: the server answers 200 with this flag rather than an
+      // error, and navigating anyway bounced the learner straight back here.
+      if (res.data?.attempts_exhausted) {
+        showToast({ type: "error", message: res.data.detail || "No attempts left for this test." });
+        return;
+      }
       const path = quizType === "practice" ? "practice" : "take";
       navigate(`/subjects/quiz/${subjectId}/${path}/${quizId}`, {
         state: withQuizOrigin(pathname, navState),
