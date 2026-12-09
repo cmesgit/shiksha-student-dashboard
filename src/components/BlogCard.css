@@ -39,7 +39,7 @@
 }
 
 .blg-card__image--fallback {
-  background: linear-gradient(135deg, #0f9d6b 0%, #0b5b3e 100%);
+  background: linear-gradient(135deg, var(--sk-green, #0f9d6b) 0%, var(--sk-green-dark, #0b5b3e) 100%);
 }
 
 .blg-card__category {
@@ -93,7 +93,7 @@
 }
 
 .blg-card__read {
-  color: #1b9c85;
+  color: var(--sk-green, #1b9c85);
 }
 
 @media (max-width: 1024px) {
