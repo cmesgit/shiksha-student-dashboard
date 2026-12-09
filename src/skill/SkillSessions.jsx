@@ -200,9 +200,14 @@ export default function SkillSessions({ setTab = () => {} }) {
                     {s.refund_due && !s.refund_received_at && " The teacher has been asked to refund your payment."}
                   </div>
                 )}
-                {tab === "upcoming" && s.free_cancel_until && s.can_cancel && (
+                {/* Only promise a free deadline that is still ahead — once inside
+                    the window, say so instead (QA on dev showed a deadline that
+                    had already passed). */}
+                {tab === "upcoming" && s.can_cancel && s.free_cancel_until && (
                   <div className="ss-outcome ss-outcome--quiet">
-                    Free cancellation until {fmtWhen(s.free_cancel_until)} ({s.notice_hours}-hour notice).
+                    {s.late_if_cancelled
+                      ? `Inside the ${s.notice_hours}-hour notice window — cancelling now counts as late.`
+                      : `Free cancellation until ${fmtWhen(s.free_cancel_until)} (${s.notice_hours}-hour notice).`}
                   </div>
                 )}
 
