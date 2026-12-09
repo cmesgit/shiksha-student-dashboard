@@ -29,6 +29,7 @@ import CounsellingHome from "./CounsellingHome";
 import JoinControl from "./JoinControl";
 import { joinPhase } from "./joinPhase";
 import CaseMessages from "./CaseMessages";
+import { reportActions, reportWording } from "./counsellingModel";
 import "../../styles/counselling.css";
 
 const fmtWhen = (iso) =>
@@ -137,6 +138,9 @@ export default function MyCounselling({ initialTab = "home" }) {
   };
 
   const bookUrl = `${HOME_URL}/counselling/counsellors`;
+  // The Reports tab sits with the session tabs; light the rail item it
+  // belongs under rather than leaving the rail with nothing selected.
+  const railKey = tab === "reports" ? "past" : tab;
   const rail = [
     ["home", "Home", "/counseling"],
     ["matches", "Find counsellors", bookUrl],
@@ -163,8 +167,9 @@ export default function MyCounselling({ initialTab = "home" }) {
       <div className="mc-shell">
         <nav className="mc-rail" aria-label="Counselling">
           {rail.map(([key, label, href]) => href.startsWith("http") ?
-            <a key={key} href={href} className={tab === key ? "mc-rail-link on" : "mc-rail-link"}>{label} ↗</a> :
-            <Link key={key} to={href} onClick={() => setTab(key)} className={tab === key ? "mc-rail-link on" : "mc-rail-link"}>
+            <a key={key} href={href} className="mc-rail-link">{label} <span aria-hidden="true">↗</span></a> :
+            <Link key={key} to={href} onClick={() => setTab(key)} aria-current={railKey === key ? "page" : undefined}
+              className={railKey === key ? "mc-rail-link on" : "mc-rail-link"}>
               {label}{key === "notifications" && unreadCount > 0 && <span className="mc-rail-count">{unreadCount}</span>}
             </Link>)}
         </nav>
@@ -240,7 +245,7 @@ export default function MyCounselling({ initialTab = "home" }) {
         </>
       )}
 
-      {tab === "reports" && <ReportsList list={shown(reports)} />}
+      {tab === "reports" && <ReportsList list={shown(reports)} intake={intake} />}
 
       {rescheduling && (
         <RescheduleDialog
@@ -361,7 +366,7 @@ function SessionList({ list, focusId, past = false, onCancel, onOpenAssessment,
 
 /* ── reports ── */
 
-function ReportsList({ list }) {
+function ReportsList({ list, intake }) {
   if (list === null) return <div className="mc-skel" style={{ height: 150 }} />;
   if (list.length === 0) {
     return (
@@ -392,20 +397,42 @@ function ReportsList({ list }) {
             {r.summary && <ReportSection title="Summary" text={r.summary} />}
             {r.recommendations && <ReportSection title="Recommendations" text={r.recommendations} />}
             {r.next_steps && <ReportSection title="Next steps" text={r.next_steps} />}
-            {r.counselor_id && (
-              <a className="mc-btn" href={`${HOME_URL}/counselling/counsellors/${r.counselor_id}`}>
-                Book a follow-up with {r.counselor_name}
-              </a>
-            )}
             {r.attachment_url && (
-              <a className="mc-btn mc-btn--outline" href={r.attachment_url} target="_blank" rel="noreferrer">
+              <a className="mc-btn mc-btn--outline mc-btn--self" href={r.attachment_url} target="_blank" rel="noreferrer">
                 Download attachment
               </a>
             )}
+            <ReportActions report={r} intake={intake} />
           </div>
         </div>
       ))}
     </div>
+  );
+}
+
+// v3 spec §7: "What this means for you / your child / them" — action cards,
+// some with a CTA, worded from the intake's `audience`. The cards come from
+// counsellingModel.js so the wording rules are tested without React.
+function ReportActions({ report, intake }) {
+  const cards = reportActions(report, intake, HOME_URL);
+  if (!cards.length) return null;
+  const headingId = `mc-means-${report.id}`;
+  return (
+    <section className="mc-means" aria-labelledby={headingId}>
+      <h3 className="mc-means-h" id={headingId}>What this means for {reportWording(report, intake).whom}</h3>
+      <ul className="mc-means-grid">
+        {cards.map((c, i) => (
+          <li key={c.key} className="mc-means-card">
+            <span className="mc-means-n" aria-hidden="true">{i + 1}</span>
+            <div className="mc-card-main">
+              <div className="mc-means-title">{c.title}</div>
+              <p className="mc-means-body">{c.body}</p>
+              {c.cta && <a className="mc-means-cta" href={c.cta.href}>{c.cta.label} →</a>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -1,18 +1,25 @@
 import { Link } from "react-router-dom";
 import { HOME_URL } from "../../config/urls";
 import JoinControl from "./JoinControl";
+import { joinPhase } from "./joinPhase";
+import { myCounsellors, pickNextSession } from "./counsellingModel";
 
 const fmtWhen = (value) => new Date(value).toLocaleString("en-IN", {
   weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true,
 });
+const fmtDay = (value) => new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+
+// A photo when the counsellor uploaded one, the initial otherwise.
+const Avatar = ({ person }) => <span className="mc-avatar">
+  {person?.photo_url ? <img src={person.photo_url} alt="" /> : (person?.display_name || "?")[0]}
+</span>;
 
 export default function CounsellingHome({ profile, user, intake, upcoming, past, progress, bookUrl }) {
   const completed = (past || []).filter((s) => s.status === "completed");
-  const relevant = [...(upcoming || []), ...completed];
   const bookedCount = (upcoming || []).length + (past || []).length;
-  const counsellors = [...new Map(relevant.filter((s) => s.counselor?.id)
-    .map((s) => [s.counselor.id, s.counselor])).values()];
-  const next = (upcoming || []).find((s) => s.status === "confirmed");
+  const counsellors = myCounsellors(upcoming, past);
+  const next = pickNextSession(upcoming);
+  const nextIsRequest = next?.status === "pending";
   const latestGuide = progress?.find((g) => g.last_chapter_slug);
   const guideUrl = latestGuide && `${HOME_URL}/counselling/guides/${encodeURIComponent(latestGuide.guide_slug)}?chapter=${encodeURIComponent(latestGuide.last_chapter_slug)}`;
   const guideCount = (progress || []).filter((g) => g.has_read).length;
@@ -27,7 +34,9 @@ export default function CounsellingHome({ profile, user, intake, upcoming, past,
         {(classLabel || stream) && <p>{[classLabel, stream].filter(Boolean).join(" · ")}</p>}
       </div>
       <a className="mc-btn" href={bookUrl}>Book a session</a>
-      <Link className="mc-btn mc-btn--outline" to="/profile">Edit your profile</Link>
+      {/* The counselling profile is the wizard's intake, not the account
+          page — that's what the counsellor reads before a session. */}
+      <a className="mc-btn mc-btn--outline" href={`${HOME_URL}/counselling/profile`}>Edit your profile</a>
     </div>
 
     <div className="mc-home-stats">
@@ -38,25 +47,42 @@ export default function CounsellingHome({ profile, user, intake, upcoming, past,
     </div>
 
     <div className="mc-home-grid">
-      <section className="mc-card mc-home-panel">
-        <h2>Next session</h2>
-        {next ? <>
-          <div className="mc-home-person"><span className="mc-avatar">{(next.counselor?.display_name || "?")[0]}</span>
-            <div><strong>{next.counselor?.display_name}</strong><p>{fmtWhen(next.scheduled_at)}</p></div></div>
+      <section className="mc-card mc-home-panel" aria-labelledby="mc-next-h">
+        <h2 id="mc-next-h">{nextIsRequest ? "Next request" : "Next session"}</h2>
+        {upcoming === null ? <div className="mc-skel" style={{ height: 96 }} /> : next ? <>
+          <div className="mc-home-person"><Avatar person={next.counselor} />
+            <div className="mc-card-main"><strong>{next.counselor?.display_name}</strong>
+              <p>{fmtWhen(next.scheduled_at)} · {next.duration_minutes} min</p></div>
+            {joinPhase(next) === "open"
+              ? <span className="mc-chip mc-chip--green">Happening now</span>
+              : nextIsRequest && <span className="mc-chip mc-chip--amber">Awaiting approval</span>}
+          </div>
           {next.student_note && <p className="mc-note">{next.student_note}</p>}
           <div className="mc-actions">
             <JoinControl appointment={next} />
-            <Link className="mc-btn mc-btn--outline" to="/counseling/appointments">View all sessions</Link>
+            {next.status === "confirmed" && next.has_assessment && !next.assessment_submitted &&
+              <Link className="mc-btn mc-btn--outline" to={`/counseling/appointments/${next.id}/assessment`}>Complete assessment</Link>}
+            <Link className="mc-btn mc-btn--outline" to={`/counseling/appointments/${next.id}`}>View all sessions</Link>
           </div>
-          <p className="mc-home-hint">Assessment results are shared with your counsellor before the session.</p>
-        </> : <><p>No confirmed session is coming up.</p><a className="mc-btn" href={bookUrl}>Find a counsellor →</a></>}
+          <p className="mc-home-hint">{nextIsRequest
+            ? `${next.counselor?.display_name || "The counsellor"} hasn't accepted yet — you'll get a notification either way.`
+            : "Assessment results will be shared with your counsellor before the session."}</p>
+        </> : <><p>No session is coming up.</p><a className="mc-btn" href={bookUrl}>Find a counsellor →</a></>}
       </section>
-      <section className="mc-card mc-home-panel">
-        <h2>My counsellors</h2>
-        {counsellors.length ? counsellors.map((c) => <div className="mc-home-person" key={c.id}>
-          <span className="mc-avatar">{(c.display_name || "?")[0]}</span>
-          <div><strong>{c.display_name}</strong><p>{c.qualifications || "Career counsellor"}</p></div>
-        </div>) : <p>Counsellors appear here once you book a session.</p>}
+      <section className="mc-card mc-home-panel" aria-labelledby="mc-mine-h">
+        <h2 id="mc-mine-h">My counsellors</h2>
+        {upcoming === null || past === null ? <div className="mc-skel" style={{ height: 96 }} />
+          : counsellors.length ? <ul className="mc-people">{counsellors.map(({ counselor: c, completed: done, nextAt, lastAt }) =>
+            <li className="mc-home-person" key={c.id}>
+              <Avatar person={c} />
+              <div className="mc-card-main"><strong>{c.display_name}</strong>
+                <p>{c.qualifications || "Career counsellor"}</p>
+                <p>{[nextAt ? `Next: ${fmtWhen(nextAt)}` : lastAt ? `Last met ${fmtDay(lastAt)}` : "",
+                  done ? `${done} session${done > 1 ? "s" : ""} done` : ""].filter(Boolean).join(" · ")}</p></div>
+              <a className="mc-btn mc-btn--outline mc-btn--sm" href={`${HOME_URL}/counselling/counsellors/${c.id}`}
+                aria-label={`${nextAt ? "View profile of" : "Book again with"} ${c.display_name}`}>{nextAt ? "Profile" : "Book again"}</a>
+            </li>)}</ul>
+          : <p>Counsellors appear here once a session is confirmed.</p>}
         <a className="mc-btn mc-btn--outline" href={bookUrl}>Find counsellors →</a>
       </section>
     </div>

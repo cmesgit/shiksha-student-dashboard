@@ -9,7 +9,7 @@
 .mc-rail-link { display: block; padding: 10px 12px; border-radius: var(--r-sm); color: var(--ink-2); font: 600 var(--fs-small) var(--font-body); text-decoration: none }
 .mc-rail-link:hover { background: var(--surface-hover); color: var(--action) }
 .mc-rail-link.on { color: var(--action); background: var(--surface-alt) }
-.mc-rail-count { float: right; min-width: 20px; padding: 1px 5px; border-radius: 99px; background: var(--action); color: white; text-align: center; font-size: 11px }
+.mc-rail-count { float: right; min-width: 20px; padding: 1px 5px; border-radius: 99px; background: var(--action); color: var(--on-accent); text-align: center; font-size: 11px }
 .mc-list-controls { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap }
 .mc-sort { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--ink-2) }
 
@@ -29,6 +29,22 @@
 .mc-home-person strong { font: 700 var(--fs-body) var(--font-display); color: var(--ink) }
 .mc-home-person p { margin: 3px 0 0; font: 400 var(--fs-small) var(--font-body); color: var(--ink-muted) }
 .mc-home-hint { font: 400 var(--fs-small)/1.5 var(--font-body); color: var(--ink-muted) }
+.mc-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover }
+.mc-people { list-style: none; margin: 0 0 4px; padding: 0 }
+.mc-home-person .mc-card-main p { overflow-wrap: anywhere }
+.mc-btn.mc-btn--sm { flex: none; padding: 6px 12px; font-size: var(--fs-meta) }
+.mc-btn--self { align-self: flex-start }
+
+/* report: "What this means for you" (v3 §7) — tokens only */
+.mc-means { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--divider) }
+.mc-means-h { margin: 0 0 12px; font: 800 var(--fs-header) var(--font-display); color: var(--ink) }
+.mc-means-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px }
+.mc-means-card { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: var(--surface-muted); border: 1px solid var(--border); border-radius: var(--r-lg) }
+.mc-means-n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--action); color: var(--on-accent); display: flex; align-items: center; justify-content: center; font: 700 var(--fs-meta) var(--font-body) }
+.mc-means-title { font: 700 var(--fs-card-title) var(--font-display); color: var(--ink); margin-bottom: 4px }
+.mc-means-body { margin: 0; font: 400 var(--fs-body)/1.6 var(--font-body); color: var(--ink-2) }
+.mc-means-cta { display: inline-block; margin-top: 8px; font: 700 var(--fs-body) var(--font-body); color: var(--action); text-decoration: none }
+.mc-means-cta:hover { text-decoration: underline }
 .mc-continue { display: flex; gap: 14px; align-items: center; flex-wrap: wrap }
 .mc-continue h2 { margin: 0 }
 .mc-continue p { flex: 1; min-width: 180px; margin: 0 }
