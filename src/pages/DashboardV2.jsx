@@ -16,7 +16,7 @@
 //   c      Subject progress .... /courses/my-batch-progress/?course=<id>
 //   cal    month calendar ...... all three date-bearing collections
 //   a      Continue… .......... NO ENDPOINT — honest empty state, see below
-//   d      Attendance .......... DOES NOT EXIST — honest empty state
+//   d      Attendance .......... Does not exist — honest empty state
 //
 // ── Two panels are deliberately not fabricated ──────────────────────────
 // The design mocks "Continue where you left off" (recording 24 min left,

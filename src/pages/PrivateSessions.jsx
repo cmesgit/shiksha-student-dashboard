@@ -109,7 +109,7 @@ function CancelModal({ session, onClose, onConfirm }) {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   CONFIRM SESSION MODAL
+   Confirm session modal
 ═══════════════════════════════════════════════════════════ */
 function ConfirmModal({ session, onClose, onConfirm }) {
   return (
@@ -134,7 +134,7 @@ function ConfirmModal({ session, onClose, onConfirm }) {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   SESSION DETAIL VIEW (Scheduled tab)
+   Session detail view (Scheduled tab)
 ═══════════════════════════════════════════════════════════ */
 function SessionDetail({ session, onBack, onCancel, onEnterRoom }) {
   const [showCancel, setShowCancel] = useState(false);
@@ -197,7 +197,7 @@ function SessionDetail({ session, onBack, onCancel, onEnterRoom }) {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   REQUEST DETAIL VIEW (Requests tab)
+   Request detail view (Requests tab)
 ═══════════════════════════════════════════════════════════ */
 function RequestDetail({ session, onBack, onCancel, onConfirmReschedule }) {
   const [showCancel, setShowCancel] = useState(false);
@@ -290,7 +290,7 @@ function RequestDetail({ session, onBack, onCancel, onConfirmReschedule }) {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   HISTORY DETAIL VIEW
+   History detail view
 ═══════════════════════════════════════════════════════════ */
 function HistoryDetail({ session, onBack }) {
   const [showNotes, setShowNotes] = useState(false);

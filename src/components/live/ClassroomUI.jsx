@@ -109,7 +109,7 @@ export default function ClassroomUI({
     };
   }, []);
 
-  /* ───── RE-RENDER ON TRACK CHANGES ───── */
+  /* ───── re-render on track changes ───── */
   useEffect(() => {
     if (!room) return;
     const events = [
@@ -121,7 +121,7 @@ export default function ClassroomUI({
     return () => { events.forEach((evt) => room.off(evt, bump)); };
   }, [room]);
 
-  /* ───── LOCAL RAISE HAND ───── */
+  /* ───── local raise hand ───── */
   useEffect(() => {
     const handleLocal = (e) => {
       const { type, identity } = e.detail;
@@ -132,7 +132,7 @@ export default function ClassroomUI({
     return () => window.removeEventListener("raise-hand-local", handleLocal);
   }, []);
 
-  /* ───── REMOTE RAISE HAND ───── */
+  /* ───── remote raise hand ───── */
   useEffect(() => {
     const handleData = (payload, participant) => {
       try {
@@ -258,7 +258,7 @@ export default function ClassroomUI({
             <span className="conf-name-badge">{mainName}</span>
           </div>
 
-          {/* SELF TILE (PIP) — always present */}
+          {/* Self tile (pip) — always present */}
           <div className="conf-self-tile">
             {selfTrack ? (
               <VideoTrack trackRef={selfTrack} />

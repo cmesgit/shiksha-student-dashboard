@@ -290,7 +290,7 @@ function GroupSessionCard({ group, onOpen }) {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   PAST SESSION ROW (History tab)
+   Past session row (History tab)
    Same row as GroupSessionCard, but the action is "Notes" rather than
    opening the live/scheduled details dialog — per the design, past group
    sessions expose Notes, not Recording.
@@ -468,7 +468,7 @@ function ParticipantsStep({ subjectId, participants, setParticipants, disabled, 
 }
 
 /* ═══════════════════════════════════════════════════════════
-   SCHEDULE / EDIT MODAL
+   Schedule / edit modal
 ═══════════════════════════════════════════════════════════ */
 function ScheduleSessionModal({
   mode = "create",
@@ -1001,7 +1001,7 @@ function NotesDialog({ session, open, onClose }) {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   JOIN / HOST DIALOGS
+   Join / host dialogs
 ═══════════════════════════════════════════════════════════ */
 function JoinSessionDialog({ open, busy, error, onClose, onEnter }) {
   const [code, setCode] = useState("");
@@ -1611,7 +1611,7 @@ export default function GroupSessions() {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   INLINE STYLES FOR FIGMA DIALOGS
+   Inline styles for figma dialogs
    These avoid requiring another CSS paste for the modal layout.
 ═══════════════════════════════════════════════════════════ */
 const styles = {

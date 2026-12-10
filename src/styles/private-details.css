@@ -1,5 +1,5 @@
 /* =====================================================
-   PRIVATE DETAILS PAGE  (pd-* classes)
+   Private details page  (pd-* classes)
    Top card reuses tp-* from profile.css
 ===================================================== */
 
@@ -168,7 +168,7 @@ select.pd-input {
   flex-shrink: 0;
 }
 
-/* ===== INPUT WITH CLEAR BUTTON (edit mode) ===== */
+/* ===== input with clear button (edit mode) ===== */
 
 .pd-input-wrap {
   position: relative;
@@ -229,7 +229,7 @@ select.pd-input {
   flex-shrink: 0;
 }
 
-/* ===== FILE EDIT LIST (edit mode) ===== */
+/* ===== file edit list (edit mode) ===== */
 
 .pd-file-edit-list {
   display: flex;
@@ -342,7 +342,7 @@ select.pd-input {
   color: #6b7280;
 }
 
-/* ===== YES / NO TOGGLE (view-only) ===== */
+/* ===== yes / no toggle (view-only) ===== */
 
 .pd-yn-row {
   display: flex;

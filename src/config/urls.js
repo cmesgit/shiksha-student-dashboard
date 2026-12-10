@@ -1,5 +1,5 @@
 /**
- * src/config/urls.js  ·  SINGLE SOURCE OF TRUTH
+ * src/config/urls.js  ·  single source of truth
  * ─────────────────────────────────────────────────
  * Copy this file into all three apps:
  *   landing_page/src/config/urls.js       ← replaces existing
@@ -11,7 +11,7 @@
  * with:
  *   import { HOME_URL } from "../config/urls"   (adjust path depth)
  *
- * HOW IT WORKS
+ * How it works
  * ────────────
  * Priority 1: explicit VITE_* env var (set in .env on each droplet — always wins)
  * Priority 2: runtime hostname detection — no env var needed on dev server
@@ -86,6 +86,9 @@ export const APP_DASHBOARD_URL     = APP_URL;
 // "academy" maps to the Faculty dashboard, "skill" to the Guest-expert one.
 export const TEACHER_ACADEMY_URL = TEACHER_URL + "/teacher/dashboard";
 export const TEACHER_SKILL_URL   = TEACHER_URL + "/teacher/expert";
+// The counsellor console (teacher app). Linked from the account menu for an
+// account holding the COUNSELOR role, which approval grants.
+export const TEACHER_COUNSELLOR_URL = TEACHER_URL + "/teacher/counsellor";
 
 // Where a student is sent to enroll in a track they are not in yet.
 export const ACADEMY_BROWSE_URL = HOME_URL + "/courses";

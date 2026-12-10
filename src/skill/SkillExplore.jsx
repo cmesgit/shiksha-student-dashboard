@@ -16,7 +16,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { LoadingState } from "../components/StateViews";
 import "../styles/skillExplore.css";
 
-// Favourites are PER LEARNER PROFILE. The key used to be a flat
+// Favourites are per learner profile. The key used to be a flat
 // "skilldev_favs", shared by every child on the account, so one sibling's
 // favourited experts showed up as the other's.
 const favsKey = (profileId) => `skilldev_favs.${profileId || "anon"}`;

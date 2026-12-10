@@ -1,6 +1,6 @@
 /* "From ShikshaCom" — the dashboard rail ticker (Phase 7).
  *
- * ⚠ TOKEN-ONLY, unlike dashboard.css beside it. That file predates the token
+ * Note: TOKEN-ONLY, unlike dashboard.css beside it. That file predates the token
  * rule and carries 69 literal hex values, grandfathered on purpose (root
  * CLAUDE.md: don't migrate the legacy call sites). Copying its
  * `.dashboardCard` rule verbatim would therefore produce NEW code that fails
@@ -10,7 +10,7 @@
  * `--r-lg` IS 12px. Same approach, and same reasoning, as
  * quiz-result-analytics.css:182.
  *
- * ⚠ Prefixed `.stk-`, not `.tk-`: this app's own tokens.css already defines
+ * Note: Prefixed `.stk-`, not `.tk-`: this app's own tokens.css already defines
  * 14 `.tk-*` rules.
  */
 
@@ -59,7 +59,7 @@ a.stk__link:hover .stk__text { color: var(--action); }
   color: var(--ink-muted);
 }
 
-/* ⚠ 700, not the design's "Montserrat 800". No weight token exists in this
+/* Note: 700, not the design's "Montserrat 800". No weight token exists in this
    app, and a card title here is 700 — 800 would make the ticker shout over
    the Assignments card sitting directly beneath it. */
 .stk__text {

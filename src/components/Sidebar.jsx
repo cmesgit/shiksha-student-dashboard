@@ -138,7 +138,7 @@ function SkillDevSidebar({ setMenuOpen }) {
 }
 
 /* ── Academy sidebar — matches Academy Dashboard.dc.html lines 560–595 ─────
-   Teal (--side-bg #0f6b78) chrome, sectioned nav (LEARN / LIVE / PRACTICE /
+   Teal (--side-bg #0f6b78) chrome, sectioned nav (learn / live / practice /
    CONNECT), the course switcher in the design's selector slot, and a user
    footer. Styling lives in styles/academySidebar.css — the design specifies
    :hover states on the nav items and the selector well, which inline styles

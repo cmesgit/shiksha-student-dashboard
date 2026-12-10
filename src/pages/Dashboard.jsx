@@ -11,7 +11,7 @@
 //    one), and handles the new responses:
 //       409 profile_required → route to the profile picker
 //       error                → retry card instead of a silent shell
-// 2. ONE NOTIFICATION SOURCE. data.notifications + the WS list used
+// 2. One notification source. data.notifications + the WS list used
 //    to be merged with JSON.stringify keys → duplicates + ghosts that
 //    404ed on mark-read. The singleton useNotificationSocket store
 //    (server-isolated per profile) is the only source now.

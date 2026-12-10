@@ -1,3 +1,11 @@
+/*
+ * Student quiz result page.
+ *
+ * Loads the result with GET /quizzes/:id/result/ and shows the score, a
+ * breakdown and a review of mistakes. From here the student can retake the
+ * quiz (POST /quizzes/:id/start/) or start chapter practice on weak areas
+ * (POST /student/practice/start/).
+ */
 import { useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {

@@ -118,7 +118,7 @@ export default function QuizHub() {
         );
         setResumeAttempt(resumable || null);
 
-        // ⚠ The attempt and its TIMER are server-side, but the ANSWERS are
+        // Note: The attempt and its TIMER are server-side, but the ANSWERS are
         // not: QuizMock keeps them in localStorage under
         // `quiz_<id>_<attemptKey>_draft`. Resuming on another device
         // therefore hands back the same ticking attempt with zero answers.
