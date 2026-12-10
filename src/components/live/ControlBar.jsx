@@ -4,6 +4,7 @@ import {
 } from "@livekit/components-react";
 import { useState, useEffect, useRef } from "react";
 import RaiseHandButton from "./RaiseHandButton";
+import { ROOM_COMMANDS, isRoomAuthority } from "./roomAuthority";
 
 export default function ControlBar({
   onLeave,
@@ -150,10 +151,11 @@ export default function ControlBar({
   useEffect(() => {
     if (!room || !localParticipant) return;
 
-    const handleData = (payload) => {
+    const handleData = (payload, participant) => {
       try {
         const text = new TextDecoder().decode(payload);
         const msg = JSON.parse(text);
+        if (ROOM_COMMANDS.has(msg?.type) && !isRoomAuthority(participant)) return;
 
         if (msg.type === "force-mute") {
           localParticipant.setMicrophoneEnabled(false);

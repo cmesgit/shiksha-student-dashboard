@@ -1,5 +1,6 @@
 import { useRoomContext } from "@livekit/components-react";
 import { useState, useEffect } from "react";
+import { isRoomAuthority } from "./roomAuthority";
 
 // Rendered as a normal control-bar button (matches the mic/camera/screen
 // buttons' icon+label shape) rather than a floating overlay — spec section
@@ -11,10 +12,11 @@ export default function RaiseHandButton() {
 
   // Teacher can force lower hand
   useEffect(() => {
-    const handleData = (payload) => {
+    const handleData = (payload, participant) => {
       try {
         const msg = JSON.parse(new TextDecoder().decode(payload));
-        if (msg.type === "lower-hand") setRaised(false);
+        // Only the teacher's lower-hand: classmates broadcast their own.
+        if (msg.type === "lower-hand" && isRoomAuthority(participant)) setRaised(false);
       } catch {}
     };
     room.on("dataReceived", handleData);
